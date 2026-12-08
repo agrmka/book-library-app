@@ -7,6 +7,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,7 +32,9 @@ jobs:
       - run: flutter test
 
       - name: Build Android APK
-        run: flutter build apk --release -t lib/main.dart
+        run: |
+          flutter build apk --release -t lib/main.dart
+          cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/granthalaya.apk
 
       - name: Build admin website
         run: flutter build web -t lib/main_admin.dart -o build/admin_web --no-web-resources-cdn
@@ -43,3 +48,15 @@ jobs:
         with:
           name: granthalaya-admin-website
           path: build/admin_web
+
+      # Also publish the APK on the Releases page, so it can be downloaded
+      # straight onto a phone (no zip file).
+      - name: Publish phone download
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Granthalaya test build ${{ github.run_number }}
+          body: Test build of the reader app. Download the .apk file below on your Android phone and open it to install.
+          make_latest: true
+          files: build/app/outputs/flutter-apk/granthalaya.apk
