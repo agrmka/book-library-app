@@ -10,3 +10,9 @@ Every problem found while building, what caused it, and the fix.
 | 4 | 2026-12-08 | Search | Tapping the Search tab didn't put the cursor in the search box | Focus was only requested from the home search bar | Search tab now also focuses the box |
 | 5 | 2026-12-08 | Admin | "Choose PDF" failed with "PdfrxEntryFunctions.instance is not initialized" | The PDF engine was not started before reading the picked file | Start the PDF engine at admin start-up and before reading |
 | 6 | 2026-12-08 | Search | "tulsidas" did not find तुलसीदास | Devanagari spelling keeps a short "a" ("tulasidas") that Hindi speakers drop | Search ignores the short "a" vowel on both sides |
+
+## Device checks
+
+| Date | Device | Result |
+|------|--------|--------|
+| 2026-12-08 | Manish's Android phone (test build 2) | Installed from GitHub Releases and opens. No errors reported. |
