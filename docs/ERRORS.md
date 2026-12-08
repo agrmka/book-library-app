@@ -1,0 +1,12 @@
+# Error log
+
+Every problem found while building, what caused it, and the fix.
+
+| # | Date | Where | What went wrong | Cause | Fix |
+|---|------|-------|-----------------|-------|-----|
+| 1 | 2026-12-08 | Setup | Could not create the GitHub repository from Claude | Claude's GitHub access can work inside existing repos but cannot create new ones | Manish creates the empty repo on github.com; Claude pushes the code |
+| 2 | 2026-12-08 | Reader | Every book showed "Could not open this book" | The sample PDF was not registered as an app asset in `pubspec.yaml` | Added `assets/sample/` to `pubspec.yaml` |
+| 3 | 2026-12-08 | Reader | PDF pages were invisible; page slider filled the screen | The bottom page bar had no fixed height, so it took all the space | Gave the bar a fixed height (56) |
+| 4 | 2026-12-08 | Search | Tapping the Search tab didn't put the cursor in the search box | Focus was only requested from the home search bar | Search tab now also focuses the box |
+| 5 | 2026-12-08 | Admin | "Choose PDF" failed with "PdfrxEntryFunctions.instance is not initialized" | The PDF engine was not started before reading the picked file | Start the PDF engine at admin start-up and before reading |
+| 6 | 2026-12-08 | Search | "tulsidas" did not find तुलसीदास | Devanagari spelling keeps a short "a" ("tulasidas") that Hindi speakers drop | Search ignores the short "a" vowel on both sides |
