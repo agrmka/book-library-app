@@ -1,0 +1,37 @@
+# Run ONCE by hand (Actions tab -> "Create signing key" -> Run workflow).
+# Makes the app's permanent signing key and offers it as a private download
+# for 1 day. Manish copies the two values into repository secrets and keeps
+# the key file as a backup. Nobody else (Claude included) sees the values.
+name: Create signing key
+
+on:
+  workflow_dispatch:
+
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Generate key
+        run: |
+          mkdir out
+          PW=$(openssl rand -base64 32 | tr -dc 'A-Za-z0-9' | head -c 24)
+          keytool -genkeypair -keystore out/granthalay-upload-key.jks -storetype JKS -keyalg RSA -keysize 2048 \
+            -validity 10000 -alias upload -storepass "$PW" -keypass "$PW" -dname "CN=Granthalay, O=Granthalay, C=IN"
+          base64 -w0 out/granthalay-upload-key.jks > out/1_ANDROID_KEYSTORE_B64.txt
+          echo -n "$PW" > out/2_ANDROID_KEYSTORE_PASSWORD.txt
+          cat > out/README.txt <<'TXT'
+          1. GitHub repo -> Settings -> Secrets and variables -> Actions -> New repository secret
+             Name ANDROID_KEYSTORE_B64      value = whole content of 1_ANDROID_KEYSTORE_B64.txt
+             Name ANDROID_KEYSTORE_PASSWORD value = content of 2_ANDROID_KEYSTORE_PASSWORD.txt
+          2. Keep granthalay-upload-key.jks and the password in your password manager / safe backup.
+          3. Delete the downloaded files from Downloads afterwards.
+          TXT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: granthalay-signing-key-PRIVATE
+          path: out
+          retention-days: 1
