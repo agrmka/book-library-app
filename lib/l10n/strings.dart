@@ -58,6 +58,7 @@ class S {
     'Could not open this book. Check your internet connection and try again.',
     'पुस्तक नहीं खुल सकी। इंटरनेट कनेक्शन जाँचकर फिर प्रयास करें।',
   );
+  String get noBooksYet => _t('Books are being added. Please check back soon.', 'पुस्तकें जोड़ी जा रही हैं। कृपया कुछ समय बाद देखें।');
   String get retry => _t('Try again', 'फिर प्रयास करें');
   String get goToPage => _t('Go to page', 'पृष्ठ पर जाएँ');
   String get filter => _t('Filter', 'फ़िल्टर');

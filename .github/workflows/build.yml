@@ -60,3 +60,15 @@ jobs:
           body: Test build of the reader app. Download the .apk file below on your Android phone and open it to install.
           make_latest: true
           files: build/app/outputs/flutter-apk/granthalaya.apk
+
+      # Put the admin website online at https://granthalay-admin.pages.dev
+      # (only once the Cloudflare secrets are added in GitHub settings).
+      - name: Publish admin website
+        if: github.ref == 'refs/heads/main' && env.CF_TOKEN != ''
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 pages project create granthalay-admin --production-branch=main || true
+          npx --yes wrangler@4 pages deploy build/admin_web --project-name=granthalay-admin --branch=main --commit-dirty=true

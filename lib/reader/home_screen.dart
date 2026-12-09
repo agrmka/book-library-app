@@ -81,6 +81,22 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
               ),
+            if (app.loadError != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.cloud_off),
+                    title: Text(s.couldNotOpen),
+                    trailing: TextButton(onPressed: app.refresh, child: Text(s.retry)),
+                  ),
+                ),
+              )
+            else if (app.books.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+                child: Text(s.noBooksYet, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
+              ),
             if (cont.isNotEmpty) ...[
               SectionHeader(s.continueReading),
               SizedBox(
