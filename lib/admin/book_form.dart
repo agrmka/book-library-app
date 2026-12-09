@@ -33,7 +33,8 @@ class _BookFormScreenState extends State<BookFormScreen> {
   );
   final _tagInput = TextEditingController();
   late String _language = widget.book?.language ?? 'Hindi';
-  late String? _category = widget.book?.category;
+  late String? _category = widget.book?.category ??
+      (context.read<AdminState>().categories.contains('Others') ? 'Others' : null);
   late List<String> _tags = List.of(widget.book?.tags ?? const []);
   late String _coverUrl = widget.book?.coverUrl ?? '';
   late int _pages = widget.book?.pages ?? 0;
