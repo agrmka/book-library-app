@@ -1,4 +1,5 @@
 import '../models/book.dart';
+import '../models/subject.dart';
 
 /// Placeholder catalogue used until real storage (Supabase + R2) is connected.
 /// Every book opens the same bundled sample PDF.
@@ -12,6 +13,40 @@ const defaultCategories = [
   'Epics & Puranas',
   'Bhakti & Stotras',
   'Vedanta',
+];
+
+/// Hindi names for the starting subjects.
+const defaultCategoryHi = {
+  'Vedas & Upanishads': 'वेद एवं उपनिषद्',
+  'Bhagavad Gita': 'भगवद्गीता',
+  'Yoga': 'योग',
+  'Ayurveda': 'आयुर्वेद',
+  'Epics & Puranas': 'इतिहास एवं पुराण',
+  'Bhakti & Stotras': 'भक्ति एवं स्तोत्र',
+  'Vedanta': 'वेदान्त',
+};
+
+/// The starting subject tree for the sample library, with a few branches
+/// to show how the tree works.
+List<Subject> get defaultSubjects => [
+  for (var i = 0; i < defaultCategories.length; i++)
+    Subject(
+      id: 's${i + 1}',
+      nameEn: defaultCategories[i],
+      nameHi: defaultCategoryHi[defaultCategories[i]] ?? '',
+      tags: [defaultCategories[i]],
+      sort: i + 1,
+    ),
+  const Subject(
+    id: 's4a',
+    parentId: 's4',
+    nameEn: 'Classical texts',
+    nameHi: 'शास्त्रीय ग्रन्थ',
+    tags: ['Classical'],
+    sort: 1,
+  ),
+  const Subject(id: 's4b', parentId: 's4', nameEn: 'Herbs', nameHi: 'जड़ी-बूटी', tags: ['Herbs'], sort: 2),
+  const Subject(id: 's5a', parentId: 's5', nameEn: 'Ramayana', nameHi: 'रामायण', tags: ['Ramayana'], sort: 1),
 ];
 
 const defaultLanguages = ['Hindi', 'Sanskrit', 'English'];
@@ -100,7 +135,7 @@ Book _b(String id, String en, String hi, String aEn, String aHi, String lang, St
       authorHi: aHi,
       language: lang,
       category: cat,
-      tags: tags,
+      tags: [cat, ...tags],
       description: 'Placeholder entry. The real scanned book will be added from the admin panel.',
       fileUrl: sampleFile,
       pages: 12,

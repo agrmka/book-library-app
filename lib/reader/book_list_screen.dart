@@ -8,8 +8,21 @@ import 'home_screen.dart';
 
 /// A list of books matching a filter (a category, language, or author).
 class BookListScreen extends StatefulWidget {
-  const BookListScreen({super.key, required this.title, required this.filter, this.showLanguageFilter = false});
+  const BookListScreen({
+    super.key,
+    required this.title,
+    required this.filter,
+    this.showLanguageFilter = false,
+    this.header,
+    this.subtitle,
+  });
   final String title;
+
+  /// Shown above the list, e.g. a subject's branches.
+  final Widget? header;
+
+  /// A small line under the title, e.g. "Ayurveda › Classical texts".
+  final String? subtitle;
   final bool Function(Book) filter;
   final bool showLanguageFilter;
 
@@ -28,9 +41,19 @@ class _BookListScreenState extends State<BookListScreen> {
     final langs = base.map((b) => b.language).toSet().toList()..sort();
     final list = _lang == null ? base : base.where((b) => b.language == _lang).toList();
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
+      appBar: AppBar(
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.title),
+            if (widget.subtitle != null) Text(widget.subtitle!, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          ?widget.header,
           if (widget.showLanguageFilter && langs.length > 1)
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,

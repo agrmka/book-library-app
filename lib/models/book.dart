@@ -77,7 +77,6 @@ class Book {
       'Author',
     if (titleHi.isEmpty && language != 'English') 'Devanagari title',
     if (RegExp(r'_|\.pdf$|^(scan|img|dsc|document)\b', caseSensitive: false).hasMatch(titleEn)) 'Title check',
-    if (category == 'Others' || category == 'Other') 'Subject',
   ];
 
   Book copyWith({

@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/book.dart';
+import '../models/subject.dart';
 import '../state/app_state.dart';
 import '../widgets/book_widgets.dart';
 import '../widgets/lotus.dart';
 import '../widgets/theme.dart';
 import 'book_detail_screen.dart';
 import 'book_list_screen.dart';
+import 'subject_screen.dart';
 import 'reader_screen.dart';
 import 'settings_screen.dart';
 
@@ -180,7 +182,7 @@ class HomeScreen extends StatelessWidget {
                 ),
 
               // ---- Subjects ----
-              if (app.categories.isNotEmpty) ...[
+              if (app.visibleChildren(null).isNotEmpty || app.otherBooks.isNotEmpty) ...[
                 SectionHeader(s.categories),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -192,12 +194,15 @@ class HomeScreen extends StatelessWidget {
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 10,
                     children: [
-                      for (final cat in app.categories)
+                      for (final x in app.visibleChildren(null))
                         _SubjectTile(
-                          name: cat,
-                          label: s.category_(cat),
-                          count: app.books.where((b) => b.category == cat).length,
+                          subject: x,
+                          name: x.nameEn,
+                          label: x.name(app.hindiUi),
+                          count: app.tree.booksFor(x, app.books).length,
                         ),
+                      if (app.otherBooks.isNotEmpty)
+                        _SubjectTile(name: '', label: s.otherBooks, count: app.otherBooks.length),
                     ],
                   ),
                 ),
@@ -305,7 +310,10 @@ class _ContinueCard extends StatelessWidget {
 }
 
 class _SubjectTile extends StatelessWidget {
-  const _SubjectTile({required this.name, required this.label, required this.count});
+  const _SubjectTile({this.subject, required this.name, required this.label, required this.count});
+
+  /// null for "Other books".
+  final Subject? subject;
   final String name;
   final String label;
   final int count;
@@ -324,17 +332,13 @@ class _SubjectTile extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => BookListScreen(title: label, filter: (b) => b.category == name, showLanguageFilter: true),
-          ),
-        ),
+        onTap: () => openSubject(context, subject),
         child: Padding(
           padding: const EdgeInsets.all(6),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(categoryIcon(name), color: accent, size: 28),
+              Icon(subject == null ? Icons.more_horiz : categoryIcon(name), color: accent, size: 28),
               const SizedBox(height: 4),
               Text(
                 label,

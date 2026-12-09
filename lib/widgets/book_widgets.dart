@@ -224,7 +224,7 @@ class BookTile extends StatelessWidget {
                   Wrap(
                     spacing: 6,
                     runSpacing: 4,
-                    children: [_Pill(s.language_(book.language)), _Pill(s.category_(book.category))],
+                    children: [_Pill(s.language_(book.language)), _Pill(app.subjectLabel(book))],
                   ),
                 ],
               ),

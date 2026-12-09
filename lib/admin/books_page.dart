@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../data/supabase_book_repository.dart';
 import '../models/book.dart';
+import '../models/subject.dart';
 import '../util/search.dart';
 import '../widgets/book_widgets.dart';
 import '../widgets/theme.dart';
@@ -16,6 +17,9 @@ class BooksPage extends StatefulWidget {
   @override
   State<BooksPage> createState() => _BooksPageState();
 }
+
+/// Filter choice for books that no subject collects.
+const noSubject = '(No subject)';
 
 enum _View { all, live, draft, hidden, needsInfo }
 
@@ -32,7 +36,7 @@ class _BooksPageState extends State<BooksPage> {
     _View.live => b.status == BookStatus.live,
     _View.draft => b.status == BookStatus.draft,
     _View.hidden => b.status == BookStatus.hidden,
-    _View.needsInfo => b.missing.isNotEmpty,
+    _View.needsInfo => context.read<AdminState>().missingFor(b).isNotEmpty,
   };
 
   void _edit([Book? b]) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookFormScreen(book: b)));
@@ -60,17 +64,32 @@ class _BooksPageState extends State<BooksPage> {
   );
 
   Future<void> _setSubject(AdminState admin) async {
-    final cat = await showDialog<String>(
+    final t = admin.tree;
+    final pick = await showDialog<Subject>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text('Subject for ${_selected.length} book(s)'),
+        title: Text('Add ${_selected.length} book(s) to a subject'),
         children: [
-          for (final c in admin.categories) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, c), child: Text(c)),
+          for (final top in t.topLevel)
+            for (final x in t.withDescendants(top))
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, x),
+                child: Padding(
+                  padding: EdgeInsets.only(left: 20.0 * (t.depth(x) - 1)),
+                  child: Text(x.nameEn, style: TextStyle(fontWeight: x.parentId == null ? FontWeight.w600 : null)),
+                ),
+              ),
         ],
       ),
     );
-    if (cat == null) return;
-    await _run(() => admin.saveMany(_picked(admin).map((b) => b.copyWith(category: cat))), 'Subject set to $cat');
+    if (pick == null) return;
+    final tag = pick.tags.isNotEmpty ? pick.tags.first : pick.nameEn;
+    await _run(
+      () => admin.saveMany(
+        _picked(admin).map((b) => b.tags.any((x) => tagKey(x) == tagKey(tag)) ? b : b.copyWith(tags: [...b.tags, tag])),
+      ),
+      'Added to ${pick.nameEn} (tag "$tag")',
+    );
   }
 
   Future<void> _remove(AdminState admin) async {
@@ -102,7 +121,10 @@ class _BooksPageState extends State<BooksPage> {
     final c = Theme.of(context).colorScheme;
     final langs = admin.books.map((b) => b.language).toSet().toList()..sort();
     final base = admin.books.where((b) {
-      if (_cat != null && b.category != _cat) return false;
+      if (_cat != null) {
+        final tops = admin.tree.topLevelFor(b).map((x) => x.nameEn);
+        if (_cat == noSubject ? tops.isNotEmpty : !tops.contains(_cat)) return false;
+      }
       if (_lang != null && b.language != _lang) return false;
       return matchesQuery([b.titleEn, b.titleHi, b.authorEn, b.authorHi, ...b.tags].join(' '), _q);
     }).toList();
@@ -170,7 +192,7 @@ class _BooksPageState extends State<BooksPage> {
                   _Drop(
                     label: 'Subject',
                     value: _cat,
-                    items: admin.categories,
+                    items: [for (final x in admin.tree.topLevel) x.nameEn, noSubject],
                     onChanged: (v) => setState(() => _cat = v),
                   ),
                   _Drop(label: 'Language', value: _lang, items: langs, onChanged: (v) => setState(() => _lang = v)),
@@ -212,7 +234,7 @@ class _BooksPageState extends State<BooksPage> {
                   const SizedBox(width: 8),
                   for (final s in BookStatus.values)
                     _BarButton('Make ${statusLabel(s)}', _busy ? null : () => _setStatus(admin, s)),
-                  _BarButton('Set subject', _busy ? null : () => _setSubject(admin)),
+                  _BarButton('Add to subject', _busy ? null : () => _setSubject(admin)),
                   _BarButton('Remove', _busy ? null : () => _remove(admin)),
                   _BarButton('Clear selection', () => setState(_selected.clear)),
                   if (_busy) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -300,6 +322,7 @@ class _BookRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
+    final admin = context.watch<AdminState>();
     final b = book;
     return Material(
       color: selected ? saffronLight.withValues(alpha: 0.45) : Colors.transparent,
@@ -335,7 +358,15 @@ class _BookRow extends StatelessWidget {
                 ),
               ),
               Expanded(flex: 2, child: Text(b.language, style: const TextStyle(fontSize: 14))),
-              Expanded(flex: 2, child: Text(b.category, style: const TextStyle(fontSize: 14))),
+              Expanded(
+                flex: 2,
+                child: Text(
+                  admin.tree.topLevelFor(b).map((x) => x.nameEn).join(', '),
+                  style: const TextStyle(fontSize: 14),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                ),
+              ),
               SizedBox(
                 width: 80,
                 child: Align(alignment: Alignment.centerLeft, child: StatusPill(b.status)),
@@ -346,7 +377,7 @@ class _BookRow extends StatelessWidget {
                   spacing: 4,
                   runSpacing: 4,
                   children: [
-                    for (final m in b.missing)
+                    for (final m in admin.missingFor(b))
                       _Pill(
                         m == 'Title check' ? 'Check title' : 'No ${m.toLowerCase()}',
                         const Color(0xFFFBE3E0),

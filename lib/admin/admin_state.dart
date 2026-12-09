@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../config.dart';
 import '../data/book_repository.dart';
 import '../models/book.dart';
+import '../models/subject.dart';
 
 /// Admin-side state: who is signed in, the catalogue, categories, team.
 ///
@@ -25,6 +26,10 @@ class AdminState extends ChangeNotifier {
   AdminUser? user;
   List<Book> books = [];
   List<String> categories = [];
+  SubjectTree tree = SubjectTree(const []);
+
+  /// True until supabase/004_subject_tree.sql has been run.
+  bool get treeIsLegacy => tree.legacy;
   List<AdminUser> team = [];
   bool loading = true;
   String? error;
@@ -62,7 +67,9 @@ class AdminState extends ChangeNotifier {
   Future<void> refresh() async {
     try {
       books = await repo.fetchBooks();
-      categories = await repo.fetchCategories();
+      final subjects = await repo.fetchSubjects();
+      if (subjects == null) categories = await repo.fetchCategories();
+      tree = subjects != null ? SubjectTree(subjects) : SubjectTree.fromCategories(categories);
       if (online && isSuperAdmin) {
         final rows = await _sb.from('admin_members').select().order('email');
         team = rows.map(AdminUser.fromRow).toList();
@@ -123,8 +130,11 @@ class AdminState extends ChangeNotifier {
   }
 
   // ---------- Books ----------
+  /// Keeps the old "category" column following the subject tree.
+  Book _withCategory(Book b) => tree.legacy ? b : b.copyWith(category: categoryFor(b));
+
   Future<void> saveBook(Book b) async {
-    await repo.saveBook(b);
+    await repo.saveBook(_withCategory(b));
     await refresh();
   }
 
@@ -138,7 +148,7 @@ class AdminState extends ChangeNotifier {
   /// Save several changed books, then reload once.
   Future<void> saveMany(Iterable<Book> changed) async {
     for (final b in changed) {
-      await repo.saveBook(b);
+      await repo.saveBook(_withCategory(b));
     }
     await refresh();
   }
@@ -195,6 +205,106 @@ class AdminState extends ChangeNotifier {
 
   String? authorHiFor(String authorEn) =>
       books.where((b) => b.authorEn == authorEn && b.authorHi.isNotEmpty).map((b) => b.authorHi).firstOrNull;
+
+  // ---------- Subject tree (super-admin) ----------
+  Future<void> saveSubject(Subject s) async {
+    await repo.saveSubjects([s]);
+    await refresh();
+  }
+
+  Future<void> addSubject({
+    String? parentId,
+    required String nameEn,
+    String nameHi = '',
+    List<String> tags = const [],
+  }) async {
+    final siblings = tree.childrenOf(parentId);
+    final next = siblings.isEmpty ? 1 : siblings.map((s) => s.sort).reduce((a, b) => a > b ? a : b) + 1;
+    await saveSubject(
+      Subject(id: newId(), parentId: parentId, nameEn: nameEn.trim(), nameHi: nameHi.trim(), tags: tags, sort: next),
+    );
+  }
+
+  /// Removes a subject and all its branches. Books are not touched.
+  Future<void> deleteSubject(Subject s) async {
+    await repo.deleteSubjects([for (final x in tree.withDescendants(s)) x.id]);
+    await refresh();
+  }
+
+  /// Move a subject one place up (-1) or down (+1) among its siblings.
+  Future<void> moveSubject(Subject s, int dir) async {
+    final sib = tree.childrenOf(s.parentId);
+    final i = sib.indexWhere((x) => x.id == s.id);
+    final j = i + dir;
+    if (i < 0 || j < 0 || j >= sib.length) return;
+    final order = List.of(sib)..removeAt(i);
+    order.insert(j, s);
+    await repo.saveSubjects([for (var k = 0; k < order.length; k++) order[k].copyWith(sort: k + 1)]);
+    await refresh();
+  }
+
+  // ---------- Tags ----------
+  /// Every tag with the number of books that carry it (case ignored).
+  List<({String tag, int count})> get tagList {
+    final names = <String, String>{};
+    final counts = <String, int>{};
+    for (final b in books) {
+      for (final t in b.tags) {
+        final k = tagKey(t);
+        if (k.isEmpty) continue;
+        names.putIfAbsent(k, () => t.trim());
+        counts[k] = (counts[k] ?? 0) + 1;
+      }
+    }
+    for (final s in tree.subjects) {
+      for (final t in s.tags) {
+        names.putIfAbsent(tagKey(t), () => t.trim());
+      }
+    }
+    return [for (final k in names.keys) (tag: names[k]!, count: counts[k] ?? 0)]
+      ..sort((a, b) => a.tag.toLowerCase().compareTo(b.tag.toLowerCase()));
+  }
+
+  /// Rename a tag on every book and subject. Renaming to an existing tag
+  /// merges the two. An empty [to] removes the tag everywhere.
+  Future<void> renameTag(String from, String to) async {
+    final f = tagKey(from);
+    to = to.trim();
+    List<String> fix(List<String> tags) {
+      final out = <String>[];
+      for (final t in tags) {
+        final n = tagKey(t) == f ? to : t;
+        if (n.isNotEmpty && !out.any((x) => tagKey(x) == tagKey(n))) out.add(n);
+      }
+      return out;
+    }
+
+    final changed = [
+      for (final b in books)
+        if (b.tags.any((t) => tagKey(t) == f)) b.copyWith(tags: fix(b.tags)),
+    ];
+    for (final b in changed) {
+      await repo.saveBook(_withCategory(b));
+    }
+    if (!tree.legacy) {
+      await repo.saveSubjects([
+        for (final s in tree.subjects)
+          if (s.tags.any((t) => tagKey(t) == f)) s.copyWith(tags: fix(s.tags)),
+      ]);
+    }
+    await refresh();
+  }
+
+  /// What still needs filling in, including "Subject" when no subject in
+  /// the tree collects the book (it would only show under "Other books").
+  List<String> missingFor(Book b) => [...b.missing, if (tree.topLevelFor(b).isEmpty) 'Subject'];
+
+  /// The old single category, kept up to date for the book's cover colour:
+  /// the first top-level subject the book falls under.
+  String categoryFor(Book b) {
+    final tops = tree.topLevelFor(b);
+    return tops.isEmpty ? '' : tops.first.nameEn;
+  }
 
   // ---------- Categories (super-admin) ----------
   Future<void> addCategory(String name) async {
