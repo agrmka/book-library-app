@@ -1,0 +1,7 @@
+[
+ {"id":"delhi","en":"New Delhi","hi":"नई दिल्ली","lat":28.6139,"lon":77.2090},
+ {"id":"mumbai","en":"Mumbai","hi":"मुंबई","lat":19.0760,"lon":72.8777},
+ {"id":"kolkata","en":"Kolkata","hi":"कोलकाता","lat":22.5726,"lon":88.3639},
+ {"id":"chennai","en":"Chennai","hi":"चेन्नई","lat":13.0827,"lon":80.2707},
+ {"id":"varanasi","en":"Varanasi","hi":"वाराणसी","lat":25.3176,"lon":82.9739}
+]
