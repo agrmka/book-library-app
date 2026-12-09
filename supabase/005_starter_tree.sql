@@ -1,0 +1,72 @@
+-- Granthalay: fuller starter subject tree (60 subjects), Dec 2026.
+-- Paste into Supabase > SQL Editor > New query, then click Run. Safe to run twice.
+--
+-- Replaces ALL subjects with the starter tree below. Books are not changed:
+-- they keep their tags. Books already uploaded stay findable because the old
+-- subject names are kept as extra tags on the nearest new subject.
+-- Everything can be renamed, moved or deleted later in Admin > Subjects.
+
+begin;
+delete from public.subjects;
+insert into public.subjects (id, parent_id, name_en, name_hi, tags, sort) values
+  ('663dfdb4-136e-5ce4-8d0e-8df0203ac917', null, 'Vedas', 'वेद', array['Veda']::text[], 1),
+  ('2251e0dd-0185-5453-8670-b53802a85053', '663dfdb4-136e-5ce4-8d0e-8df0203ac917'::uuid, 'Rigveda', 'ऋग्वेद', array['Rigveda']::text[], 1),
+  ('723a9a53-4ba7-58e0-93e0-076c146e5aad', '663dfdb4-136e-5ce4-8d0e-8df0203ac917'::uuid, 'Yajurveda', 'यजुर्वेद', array['Yajurveda']::text[], 2),
+  ('15cd9e72-8ff3-5c63-aad9-f8874801c91a', '663dfdb4-136e-5ce4-8d0e-8df0203ac917'::uuid, 'Samaveda', 'सामवेद', array['Samaveda']::text[], 3),
+  ('4b39d2d2-20c2-5b63-9ed2-c1b893ac7fc1', '663dfdb4-136e-5ce4-8d0e-8df0203ac917'::uuid, 'Atharvaveda', 'अथर्ववेद', array['Atharvaveda']::text[], 4),
+  ('b2a42209-a41f-51cf-a111-4a031683989f', '663dfdb4-136e-5ce4-8d0e-8df0203ac917'::uuid, 'Vedanga', 'वेदाङ्ग', array['Vedanga']::text[], 5),
+  ('c056a4a3-01fe-573a-bf80-35fdd87643f4', 'b2a42209-a41f-51cf-a111-4a031683989f'::uuid, 'Jyotisha', 'ज्योतिष', array['Jyotisha']::text[], 1),
+  ('f4af4bc8-b713-503d-82de-3e924e841ea9', 'b2a42209-a41f-51cf-a111-4a031683989f'::uuid, 'Vyakarana', 'व्याकरण', array['Vyakarana']::text[], 2),
+  ('3fd230ec-2e6e-5558-b8f6-ce69b0c20edf', null, 'Upanishads', 'उपनिषद्', array['Upanishad', 'Vedas & Upanishads']::text[], 2),
+  ('6d232ba2-81d1-58d1-9c3c-d01b5fa985b8', '3fd230ec-2e6e-5558-b8f6-ce69b0c20edf'::uuid, 'Principal Upanishads', 'मुख्य उपनिषद्', array['Principal Upanishad']::text[], 1),
+  ('29180cee-ca63-5d79-a98f-cf5804a4aeb0', '3fd230ec-2e6e-5558-b8f6-ce69b0c20edf'::uuid, 'Other Upanishads', 'अन्य उपनिषद्', array['Minor Upanishad']::text[], 2),
+  ('490366e2-c941-5e71-8822-44d1208029c1', null, 'Itihasa', 'इतिहास', array['Itihasa']::text[], 3),
+  ('c87ac73f-288d-5435-9ca7-a370d60acf7f', '490366e2-c941-5e71-8822-44d1208029c1'::uuid, 'Ramayana', 'रामायण', array['Ramayana']::text[], 1),
+  ('5a988600-da2a-5621-9d58-0379c45fe922', 'c87ac73f-288d-5435-9ca7-a370d60acf7f'::uuid, 'Valmiki Ramayana', 'वाल्मीकि रामायण', array['Valmiki Ramayana']::text[], 1),
+  ('c61ca5b2-9cda-5eb5-ae31-a0d8771f3163', 'c87ac73f-288d-5435-9ca7-a370d60acf7f'::uuid, 'Ramcharitmanas', 'रामचरितमानस', array['Ramcharitmanas']::text[], 2),
+  ('a10bade6-3e3c-5645-8696-2b17cb0ac6f4', '490366e2-c941-5e71-8822-44d1208029c1'::uuid, 'Mahabharata', 'महाभारत', array['Mahabharata']::text[], 2),
+  ('76560daf-9daa-5a1a-a0ca-2ca4bc2223dc', null, 'Bhagavad Gita', 'भगवद्गीता', array['Bhagavad Gita']::text[], 4),
+  ('5421a26b-12aa-583d-ae31-e77546e3ad8c', '76560daf-9daa-5a1a-a0ca-2ca4bc2223dc'::uuid, 'Text and translation', 'मूल एवं अनुवाद', array['Gita Translation']::text[], 1),
+  ('cb0312ee-b1cb-5c01-9e2e-d15e8ccd3ce4', '76560daf-9daa-5a1a-a0ca-2ca4bc2223dc'::uuid, 'Commentaries', 'भाष्य एवं टीका', array['Gita Commentary']::text[], 2),
+  ('08a18b88-ae7b-5773-adb3-9e1f0f999114', '76560daf-9daa-5a1a-a0ca-2ca4bc2223dc'::uuid, 'Other Gitas', 'अन्य गीता', array['Other Gita']::text[], 3),
+  ('dcee6bde-c284-5808-833e-78bc6618c49c', null, 'Puranas', 'पुराण', array['Purana', 'Epics & Puranas']::text[], 5),
+  ('85e7f209-0cd0-5b92-a64d-0a9ba1f70f3f', 'dcee6bde-c284-5808-833e-78bc6618c49c'::uuid, 'Shrimad Bhagavatam', 'श्रीमद्भागवत', array['Bhagavata Purana']::text[], 1),
+  ('9cf76352-040b-5e42-8638-358f44ec91b5', 'dcee6bde-c284-5808-833e-78bc6618c49c'::uuid, 'Mahapuranas', 'महापुराण', array['Mahapurana']::text[], 2),
+  ('de345d80-7307-57a4-9b89-156b4e080c27', 'dcee6bde-c284-5808-833e-78bc6618c49c'::uuid, 'Upapuranas', 'उपपुराण', array['Upapurana']::text[], 3),
+  ('78e7c298-9147-5d8e-a653-3c4303add886', null, 'Smriti and Dharma', 'स्मृति एवं धर्मशास्त्र', array['Smriti']::text[], 6),
+  ('eaf732a6-81b6-5f55-90e8-94e6b7b2ba92', '78e7c298-9147-5d8e-a653-3c4303add886'::uuid, 'Dharmashastra', 'धर्मशास्त्र', array['Dharmashastra']::text[], 1),
+  ('fbd2e8a9-948e-53cd-9c4d-3d2bd8179a05', '78e7c298-9147-5d8e-a653-3c4303add886'::uuid, 'Niti', 'नीति', array['Niti']::text[], 2),
+  ('bdbb6696-ae3e-5d13-afad-a89aa1740a7c', null, 'Darshanas', 'दर्शन', array['Darshana']::text[], 7),
+  ('1b37eb26-1d9c-539c-af6f-065980a7bf23', 'bdbb6696-ae3e-5d13-afad-a89aa1740a7c'::uuid, 'Vedanta', 'वेदान्त', array['Vedanta']::text[], 1),
+  ('1d290e09-0bfc-592d-8e5f-1f35e612972d', '1b37eb26-1d9c-539c-af6f-065980a7bf23'::uuid, 'Advaita', 'अद्वैत', array['Advaita']::text[], 1),
+  ('58a54105-ae15-50cc-add0-251251b0804a', '1b37eb26-1d9c-539c-af6f-065980a7bf23'::uuid, 'Dvaita', 'द्वैत', array['Dvaita']::text[], 2),
+  ('69b25acf-7737-56a9-91a1-e0ed991bb913', '1b37eb26-1d9c-539c-af6f-065980a7bf23'::uuid, 'Vishishtadvaita', 'विशिष्टाद्वैत', array['Vishishtadvaita']::text[], 3),
+  ('f81ebf4b-12b6-536f-95b0-9cf83af63210', 'bdbb6696-ae3e-5d13-afad-a89aa1740a7c'::uuid, 'Sankhya', 'सांख्य', array['Sankhya']::text[], 2),
+  ('b9e5fe30-25b8-5590-a67b-9d6ba5fecf4c', 'bdbb6696-ae3e-5d13-afad-a89aa1740a7c'::uuid, 'Nyaya and Vaisheshika', 'न्याय-वैशेषिक', array['Nyaya']::text[], 3),
+  ('cf8cfd1a-0c1c-5e3b-ba71-b5f7ab426ebd', 'bdbb6696-ae3e-5d13-afad-a89aa1740a7c'::uuid, 'Mimamsa', 'मीमांसा', array['Mimamsa']::text[], 4),
+  ('991956b0-9733-5668-8b92-0bb87c84e6c7', null, 'Yoga', 'योग', array['Yoga']::text[], 8),
+  ('f9789f32-b6a9-5958-b8e0-1c0650f478fe', '991956b0-9733-5668-8b92-0bb87c84e6c7'::uuid, 'Patanjali Yoga', 'पातञ्जल योग', array['Yoga Sutra']::text[], 1),
+  ('4468cfea-1c40-5777-a7a4-35cb26dd3950', '991956b0-9733-5668-8b92-0bb87c84e6c7'::uuid, 'Hatha Yoga', 'हठयोग', array['Hatha Yoga']::text[], 2),
+  ('b1b824cf-8528-5361-95b9-aae06097fba3', '991956b0-9733-5668-8b92-0bb87c84e6c7'::uuid, 'Tantra and Agama', 'तन्त्र एवं आगम', array['Tantra']::text[], 3),
+  ('39a59a06-5f1d-5d07-9443-2f8f05f01484', null, 'Ayurveda', 'आयुर्वेद', array['Ayurveda']::text[], 9),
+  ('fa20dc50-7f8d-5c82-bab4-96a454f89bcf', '39a59a06-5f1d-5d07-9443-2f8f05f01484'::uuid, 'Classical texts', 'शास्त्रीय ग्रन्थ', array['Classical']::text[], 1),
+  ('8aa7b46b-9a23-592b-bcdb-7bf8f365003f', 'fa20dc50-7f8d-5c82-bab4-96a454f89bcf'::uuid, 'Brihat Trayi', 'बृहत्त्रयी', array['Brihat Trayi']::text[], 1),
+  ('901fbcc7-5b13-51ab-a930-aec67c8f5a1b', 'fa20dc50-7f8d-5c82-bab4-96a454f89bcf'::uuid, 'Laghu Trayi', 'लघुत्रयी', array['Laghu Trayi']::text[], 2),
+  ('4c3b6f39-ccfa-5d55-8faa-f9bb20cdca18', '39a59a06-5f1d-5d07-9443-2f8f05f01484'::uuid, 'Herbs and medicines', 'द्रव्यगुण', array['Herbs']::text[], 2),
+  ('2bbf8623-16a9-5347-8ea2-728f25554cd6', '39a59a06-5f1d-5d07-9443-2f8f05f01484'::uuid, 'Treatment and practice', 'चिकित्सा', array['Chikitsa']::text[], 3),
+  ('fcd7dd1f-4c38-5d17-9486-8fb74ebf7a44', '39a59a06-5f1d-5d07-9443-2f8f05f01484'::uuid, 'Rasa Shastra', 'रसशास्त्र', array['Rasa Shastra']::text[], 4),
+  ('0ff3b6f8-429b-56ff-9fa5-0fbffb3a0d18', null, 'Bhakti and Stotra', 'भक्ति एवं स्तोत्र', array['Bhakti', 'Bhakti & Stotras']::text[], 10),
+  ('584e137e-7c61-501e-a025-435f0947470b', '0ff3b6f8-429b-56ff-9fa5-0fbffb3a0d18'::uuid, 'Stotras', 'स्तोत्र', array['Stotra']::text[], 1),
+  ('bd8bfe0d-55f6-5d51-a1bd-1c18481660f3', '0ff3b6f8-429b-56ff-9fa5-0fbffb3a0d18'::uuid, 'Sahasranama', 'सहस्रनाम', array['Sahasranama']::text[], 2),
+  ('db750d43-cfc5-5c7c-9972-c51e59d9a49f', '0ff3b6f8-429b-56ff-9fa5-0fbffb3a0d18'::uuid, 'Chalisa and Aarti', 'चालीसा एवं आरती', array['Chalisa']::text[], 3),
+  ('136c8899-fb7c-57c3-8e69-f6d1bbca6000', null, 'Sant Sahitya', 'सन्त साहित्य', array['Sant']::text[], 11),
+  ('17746e32-65e5-56d7-9c17-1360a0ef47a9', '136c8899-fb7c-57c3-8e69-f6d1bbca6000'::uuid, 'Kabir', 'कबीर', array['Kabir']::text[], 1),
+  ('41ed2bc7-64c8-554e-991c-7cfeb7b08f4d', '136c8899-fb7c-57c3-8e69-f6d1bbca6000'::uuid, 'Tulsidas', 'तुलसीदास', array['Tulsidas']::text[], 2),
+  ('040cfc43-4ff9-5f11-849e-43792e4ed726', '136c8899-fb7c-57c3-8e69-f6d1bbca6000'::uuid, 'Surdas', 'सूरदास', array['Surdas']::text[], 3),
+  ('48791bba-8923-5177-a279-416eec26446f', '136c8899-fb7c-57c3-8e69-f6d1bbca6000'::uuid, 'Mirabai', 'मीराबाई', array['Mirabai']::text[], 4),
+  ('9c3c04b5-bd42-5ae1-b4cf-8049a39572f1', '136c8899-fb7c-57c3-8e69-f6d1bbca6000'::uuid, 'Other saints', 'अन्य सन्त', array['Other Sant']::text[], 5),
+  ('bd6adab1-10ae-55b8-bd9c-16f99e88ba9b', null, 'Modern teachers', 'आधुनिक आचार्य', array['Modern Teacher']::text[], 12),
+  ('b7e20eac-ed99-5f18-8d27-421299027bd7', 'bd6adab1-10ae-55b8-bd9c-16f99e88ba9b'::uuid, 'Swami Vivekananda', 'स्वामी विवेकानन्द', array['Vivekananda']::text[], 1),
+  ('343374c3-ca8e-590f-9b2e-58d481ce4bd4', 'bd6adab1-10ae-55b8-bd9c-16f99e88ba9b'::uuid, 'Other teachers', 'अन्य आचार्य', array['Other Teacher']::text[], 2),
+  ('bb764216-5cf2-5698-b1d8-b97f069b29e5', null, 'Sanskrit language', 'संस्कृत भाषा', array['Sanskrit Learning']::text[], 13);
+commit;

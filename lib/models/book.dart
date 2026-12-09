@@ -37,6 +37,19 @@ class Book {
   final bool draft;
   final DateTime addedAt;
 
+  /// Where the book came from, for credit and rights checks (from the
+  /// catalogue spreadsheet). All may be empty.
+  final String translator;
+  final String source;
+  final String sourceUrl;
+  final String rights;
+
+  /// "Low", "Low-Medium", "Medium", ... as judged in the catalogue.
+  final String rightsRisk;
+
+  /// The catalogue's ID (e.g. "GB0001"), so a book is never imported twice.
+  final String catalogueId;
+
   const Book({
     required this.id,
     required this.titleEn,
@@ -54,7 +67,16 @@ class Book {
     this.hidden = false,
     this.draft = false,
     required this.addedAt,
+    this.translator = '',
+    this.source = '',
+    this.sourceUrl = '',
+    this.rights = '',
+    this.rightsRisk = '',
+    this.catalogueId = '',
   });
+
+  /// True when the catalogue rated the rights risk above "Low".
+  bool get rightsToCheck => rightsRisk.isNotEmpty && rightsRisk.toLowerCase() != 'low';
 
   /// Main title: Devanagari when the book has one, otherwise English.
   /// (Agreed design: Devanagari first, with a small English line under it.)
@@ -94,6 +116,11 @@ class Book {
     int? year,
     bool? hidden,
     bool? draft,
+    String? translator,
+    String? source,
+    String? sourceUrl,
+    String? rights,
+    String? rightsRisk,
   }) => Book(
     id: id,
     titleEn: titleEn ?? this.titleEn,
@@ -111,7 +138,16 @@ class Book {
     hidden: hidden ?? this.hidden,
     draft: draft ?? this.draft,
     addedAt: addedAt,
+    translator: translator ?? this.translator,
+    source: source ?? this.source,
+    sourceUrl: sourceUrl ?? this.sourceUrl,
+    rights: rights ?? this.rights,
+    rightsRisk: rightsRisk ?? this.rightsRisk,
+    catalogueId: catalogueId,
   );
+
+  /// Database columns added by supabase/006_book_sources.sql.
+  static const sourceColumns = ['translator', 'source', 'source_url', 'rights', 'rights_risk', 'catalogue_id'];
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -130,6 +166,12 @@ class Book {
     'hidden': hidden,
     'status': status.name,
     'added_at': addedAt.toIso8601String(),
+    'translator': translator,
+    'source': source,
+    'source_url': sourceUrl,
+    'rights': rights,
+    'rights_risk': rightsRisk,
+    'catalogue_id': catalogueId,
   };
 
   factory Book.fromJson(Map<String, dynamic> j) => Book(
@@ -148,6 +190,12 @@ class Book {
     year: (j['year'] ?? 0) as int,
     hidden: (j['hidden'] ?? false) as bool,
     draft: j['status'] == 'draft',
+    translator: (j['translator'] ?? '') as String,
+    source: (j['source'] ?? '') as String,
+    sourceUrl: (j['source_url'] ?? '') as String,
+    rights: (j['rights'] ?? '') as String,
+    rightsRisk: (j['rights_risk'] ?? '') as String,
+    catalogueId: (j['catalogue_id'] ?? '') as String,
     addedAt: DateTime.tryParse((j['added_at'] ?? '') as String) ?? DateTime(2026),
   );
 }

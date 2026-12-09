@@ -1,10 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:pdfrx/pdfrx.dart';
 import 'package:provider/provider.dart';
 
 import '../data/sample_books.dart';
@@ -13,6 +11,7 @@ import '../models/subject.dart';
 import '../util/search.dart';
 import '../widgets/book_widgets.dart';
 import 'admin_state.dart';
+import 'pdf_tools.dart';
 
 /// Add or edit one book.
 class BookFormScreen extends StatefulWidget {
@@ -90,39 +89,13 @@ class _BookFormScreenState extends State<BookFormScreen> {
       if (files.isEmpty) return;
       final f = files.first;
       final bytes = await f.readAsBytes();
-      await pdfrxFlutterInitialize();
-      final doc = await PdfDocument.openData(bytes, sourceName: f.name);
-      try {
-        // Render the first pages small, so the admin can pick the real cover
-        // (scans often start with a blank or library-stamp page).
-        final thumbs = <Uint8List>[];
-        final inks = <double>[];
-        for (final page in doc.pages.take(6)) {
-          const w = 300;
-          final h = (w * page.height / page.width).round();
-          final img = await page.render(
-            fullWidth: w.toDouble(),
-            fullHeight: h.toDouble(),
-            width: w,
-            height: h,
-            backgroundColor: 0xffffffff,
-          );
-          if (img == null) continue;
-          inks.add(_inkAmount(img.pixels));
-          final uiImage = await img.createImage();
-          final png = await uiImage.toByteData(format: ui.ImageByteFormat.png);
-          img.dispose();
-          uiImage.dispose();
-          if (png != null) thumbs.add(png.buffer.asUint8List());
-        }
-        _pageThumbs = thumbs;
-        // Suggest the first page that is not (nearly) blank.
-        var pick = inks.indexWhere((v) => v > 0.02);
-        if (pick < 0) pick = 0;
-        if (thumbs.isNotEmpty) _chooseCover(pick.clamp(0, thumbs.length - 1));
-        _pages = doc.pages.length;
+      final info = await readPdf(bytes, f.name);
+      {
+        _pageThumbs = info.thumbs;
+        if (info.thumbs.isNotEmpty) _chooseCover(info.suggestedCover);
+        _pages = info.pages;
         _pickedBytes = bytes;
-        _pickedName = '${f.name}  (${(bytes.length / 1048576).toStringAsFixed(1)} MB, ${doc.pages.length} pages)';
+        _pickedName = '${f.name}  (${(bytes.length / 1048576).toStringAsFixed(1)} MB, ${info.pages} pages)';
         if (_titleEn.text.isEmpty && _titleHi.text.isEmpty) {
           final guess = titleFromFileName(f.name);
           if (RegExp(r'[\u0900-\u097F]').hasMatch(guess)) {
@@ -134,8 +107,6 @@ class _BookFormScreenState extends State<BookFormScreen> {
           }
           _titleFromFile = true;
         }
-      } finally {
-        await doc.dispose();
       }
     } catch (e) {
       _pickError = 'Could not read this PDF: $e';
@@ -148,17 +119,6 @@ class _BookFormScreenState extends State<BookFormScreen> {
     _coverPage = i;
     _coverPng = _pageThumbs[i];
     _coverUrl = 'data:image/png;base64,${base64Encode(_coverPng!)}';
-  }
-
-  /// Share of dark pixels in an RGBA/BGRA buffer (0 = blank page).
-  static double _inkAmount(Uint8List px) {
-    var dark = 0, n = 0;
-    for (var i = 0; i + 2 < px.length; i += 16) {
-      final lum = (px[i] + px[i + 1] + px[i + 2]) / 3;
-      if (lum < 160) dark++;
-      n++;
-    }
-    return n == 0 ? 0 : dark / n;
   }
 
   /// When the Devanagari title or author is typed, fill the English-letter

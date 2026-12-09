@@ -14,6 +14,7 @@ class SupabaseBookRepository implements BookRepository {
   Future<List<Book>> fetchBooks() async {
     final rows = await _db.from('books').select().order('added_at', ascending: false);
     if (rows.isNotEmpty) statusColumnMissing = !rows.first.containsKey('status');
+    if (rows.isNotEmpty) sourceColumnsMissing = !rows.first.containsKey('catalogue_id');
     return rows.map(Book.fromJson).toList();
   }
 
@@ -23,9 +24,16 @@ class SupabaseBookRepository implements BookRepository {
       ..remove('added_at')
       ..['updated_at'] = DateTime.now().toUtc().toIso8601String();
     if (statusColumnMissing) row.remove('status');
+    if (sourceColumnsMissing) Book.sourceColumns.forEach(row.remove);
     try {
       await _db.from('books').upsert(row);
     } on PostgrestException catch (e) {
+      // Database not yet updated with supabase/006_book_sources.sql:
+      // save without the source and rights details.
+      if (!sourceColumnsMissing && Book.sourceColumns.any((c) => e.message.contains(c))) {
+        sourceColumnsMissing = true;
+        return saveBook(book);
+      }
       // Database not yet updated with supabase/003_book_status.sql:
       // save without the status (Draft then behaves like Hidden).
       if (row.containsKey('status') && e.message.contains('status')) {
@@ -37,6 +45,9 @@ class SupabaseBookRepository implements BookRepository {
       }
     }
   }
+
+  /// True when the database does not have the source/rights columns yet.
+  static bool sourceColumnsMissing = false;
 
   /// True when the database does not have the "status" column yet.
   static bool statusColumnMissing = false;
