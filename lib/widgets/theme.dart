@@ -47,16 +47,19 @@ List<Color> categoryColors(String category) {
   final p = palettes[category];
   if (p != null) return p;
   final h = category.hashCode.abs() % 360;
-  return [HSLColor.fromAHSL(1, h.toDouble(), 0.5, 0.3).toColor(), HSLColor.fromAHSL(1, h.toDouble(), 0.55, 0.55).toColor()];
+  return [
+    HSLColor.fromAHSL(1, h.toDouble(), 0.5, 0.3).toColor(),
+    HSLColor.fromAHSL(1, h.toDouble(), 0.55, 0.55).toColor(),
+  ];
 }
 
 IconData categoryIcon(String category) => switch (category) {
-      'Vedas & Upanishads' => Icons.local_fire_department_outlined,
-      'Bhagavad Gita' => Icons.auto_stories_outlined,
-      'Yoga' => Icons.self_improvement,
-      'Ayurveda' => Icons.spa_outlined,
-      'Epics & Puranas' => Icons.castle_outlined,
-      'Bhakti & Stotras' => Icons.music_note_outlined,
-      'Vedanta' => Icons.brightness_5_outlined,
-      _ => Icons.menu_book_outlined,
-    };
+  'Vedas & Upanishads' => Icons.local_fire_department_outlined,
+  'Bhagavad Gita' => Icons.auto_stories_outlined,
+  'Yoga' => Icons.self_improvement,
+  'Ayurveda' => Icons.spa_outlined,
+  'Epics & Puranas' => Icons.castle_outlined,
+  'Bhakti & Stotras' => Icons.music_note_outlined,
+  'Vedanta' => Icons.brightness_5_outlined,
+  _ => Icons.menu_book_outlined,
+};

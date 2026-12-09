@@ -35,20 +35,35 @@ class _ReaderShellState extends State<ReaderShell> {
     final s = app.s;
     if (app.loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     return Scaffold(
-      body: IndexedStack(index: _tab, children: [
-        HomeScreen(onOpenSearch: _openSearch),
-        const BrowseScreen(),
-        SearchScreen(focusNode: _searchFocus),
-        const MyBooksScreen(),
-      ]),
+      body: IndexedStack(
+        index: _tab,
+        children: [
+          HomeScreen(onOpenSearch: _openSearch),
+          const BrowseScreen(),
+          SearchScreen(focusNode: _searchFocus),
+          const MyBooksScreen(),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: (i) => i == 2 ? _openSearch() : setState(() => _tab = i),
         destinations: [
-          NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: s.home),
-          NavigationDestination(icon: const Icon(Icons.explore_outlined), selectedIcon: const Icon(Icons.explore), label: s.browse),
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home),
+            label: s.home,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.explore_outlined),
+            selectedIcon: const Icon(Icons.explore),
+            label: s.browse,
+          ),
           NavigationDestination(icon: const Icon(Icons.search), label: s.search),
-          NavigationDestination(icon: const Icon(Icons.bookmarks_outlined), selectedIcon: const Icon(Icons.bookmarks), label: s.myBooks),
+          NavigationDestination(
+            icon: const Icon(Icons.bookmarks_outlined),
+            selectedIcon: const Icon(Icons.bookmarks),
+            label: s.myBooks,
+          ),
         ],
       ),
     );

@@ -52,41 +52,52 @@ class _SearchScreenState extends State<SearchScreen> {
           onChanged: (_) => setState(() {}),
         ),
       ),
-      body: Column(children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          child: Row(children: [
-            ChoiceChip(label: Text(s.all), selected: _lang.isEmpty, onSelected: (_) => setState(() => _lang = '')),
-            for (final l in app.languages) ...[
-              const SizedBox(width: 8),
-              ChoiceChip(label: Text(s.language_(l)), selected: _lang == l, onSelected: (_) => setState(() => _lang = l)),
-            ],
-          ]),
-        ),
-        Expanded(
-          child: q.isEmpty && _lang.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.manage_search, size: 64, color: Theme.of(context).hintColor),
-                      const SizedBox(height: 12),
-                      Text(s.searchHint, textAlign: TextAlign.center),
-                      const SizedBox(height: 8),
-                      Text('gita · गीता · ayurveda · तुलसीदास', style: Theme.of(context).textTheme.bodySmall),
-                    ]),
+      body: Column(
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Row(
+              children: [
+                ChoiceChip(label: Text(s.all), selected: _lang.isEmpty, onSelected: (_) => setState(() => _lang = '')),
+                for (final l in app.languages) ...[
+                  const SizedBox(width: 8),
+                  ChoiceChip(
+                    label: Text(s.language_(l)),
+                    selected: _lang == l,
+                    onSelected: (_) => setState(() => _lang = l),
                   ),
-                )
-              : results.isEmpty
-                  ? Center(child: Text(s.noResults))
-                  : ListView.separated(
-                      itemCount: results.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1, indent: 88),
-                      itemBuilder: (_, i) => BookTile(book: results[i], onTap: () => openBook(context, results[i])),
+                ],
+              ],
+            ),
+          ),
+          Expanded(
+            child: q.isEmpty && _lang.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.manage_search, size: 64, color: Theme.of(context).hintColor),
+                          const SizedBox(height: 12),
+                          Text(s.searchHint, textAlign: TextAlign.center),
+                          const SizedBox(height: 8),
+                          Text('gita · गीता · ayurveda · तुलसीदास', style: Theme.of(context).textTheme.bodySmall),
+                        ],
+                      ),
                     ),
-        ),
-      ]),
+                  )
+                : results.isEmpty
+                ? Center(child: Text(s.noResults))
+                : ListView.separated(
+                    itemCount: results.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1, indent: 88),
+                    itemBuilder: (_, i) => BookTile(book: results[i], onTap: () => openBook(context, results[i])),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

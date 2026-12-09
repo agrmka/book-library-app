@@ -49,11 +49,9 @@ class Book {
   });
 
   /// Title to show: Devanagari if present, else English.
-  String displayTitle(bool hindiUi) =>
-      (titleHi.isNotEmpty && (hindiUi || language != 'English')) ? titleHi : titleEn;
+  String displayTitle(bool hindiUi) => (titleHi.isNotEmpty && (hindiUi || language != 'English')) ? titleHi : titleEn;
 
-  String displayAuthor(bool hindiUi) =>
-      (authorHi.isNotEmpty && hindiUi) ? authorHi : authorEn;
+  String displayAuthor(bool hindiUi) => (authorHi.isNotEmpty && hindiUi) ? authorHi : authorEn;
 
   Book copyWith({
     String? titleEn,
@@ -69,60 +67,59 @@ class Book {
     int? pages,
     int? year,
     bool? hidden,
-  }) =>
-      Book(
-        id: id,
-        titleEn: titleEn ?? this.titleEn,
-        titleHi: titleHi ?? this.titleHi,
-        authorEn: authorEn ?? this.authorEn,
-        authorHi: authorHi ?? this.authorHi,
-        language: language ?? this.language,
-        category: category ?? this.category,
-        tags: tags ?? this.tags,
-        description: description ?? this.description,
-        fileUrl: fileUrl ?? this.fileUrl,
-        coverUrl: coverUrl ?? this.coverUrl,
-        pages: pages ?? this.pages,
-        year: year ?? this.year,
-        hidden: hidden ?? this.hidden,
-        addedAt: addedAt,
-      );
+  }) => Book(
+    id: id,
+    titleEn: titleEn ?? this.titleEn,
+    titleHi: titleHi ?? this.titleHi,
+    authorEn: authorEn ?? this.authorEn,
+    authorHi: authorHi ?? this.authorHi,
+    language: language ?? this.language,
+    category: category ?? this.category,
+    tags: tags ?? this.tags,
+    description: description ?? this.description,
+    fileUrl: fileUrl ?? this.fileUrl,
+    coverUrl: coverUrl ?? this.coverUrl,
+    pages: pages ?? this.pages,
+    year: year ?? this.year,
+    hidden: hidden ?? this.hidden,
+    addedAt: addedAt,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title_en': titleEn,
-        'title_hi': titleHi,
-        'author_en': authorEn,
-        'author_hi': authorHi,
-        'language': language,
-        'category': category,
-        'tags': tags,
-        'description': description,
-        'file_url': fileUrl,
-        'cover_url': coverUrl,
-        'pages': pages,
-        'year': year,
-        'hidden': hidden,
-        'added_at': addedAt.toIso8601String(),
-      };
+    'id': id,
+    'title_en': titleEn,
+    'title_hi': titleHi,
+    'author_en': authorEn,
+    'author_hi': authorHi,
+    'language': language,
+    'category': category,
+    'tags': tags,
+    'description': description,
+    'file_url': fileUrl,
+    'cover_url': coverUrl,
+    'pages': pages,
+    'year': year,
+    'hidden': hidden,
+    'added_at': addedAt.toIso8601String(),
+  };
 
   factory Book.fromJson(Map<String, dynamic> j) => Book(
-        id: j['id'] as String,
-        titleEn: (j['title_en'] ?? '') as String,
-        titleHi: (j['title_hi'] ?? '') as String,
-        authorEn: (j['author_en'] ?? '') as String,
-        authorHi: (j['author_hi'] ?? '') as String,
-        language: (j['language'] ?? 'Hindi') as String,
-        category: (j['category'] ?? 'Other') as String,
-        tags: ((j['tags'] ?? const []) as List).map((e) => e.toString()).toList(),
-        description: (j['description'] ?? '') as String,
-        fileUrl: (j['file_url'] ?? '') as String,
-        coverUrl: (j['cover_url'] ?? '') as String,
-        pages: (j['pages'] ?? 0) as int,
-        year: (j['year'] ?? 0) as int,
-        hidden: (j['hidden'] ?? false) as bool,
-        addedAt: DateTime.tryParse((j['added_at'] ?? '') as String) ?? DateTime(2026),
-      );
+    id: j['id'] as String,
+    titleEn: (j['title_en'] ?? '') as String,
+    titleHi: (j['title_hi'] ?? '') as String,
+    authorEn: (j['author_en'] ?? '') as String,
+    authorHi: (j['author_hi'] ?? '') as String,
+    language: (j['language'] ?? 'Hindi') as String,
+    category: (j['category'] ?? 'Other') as String,
+    tags: ((j['tags'] ?? const []) as List).map((e) => e.toString()).toList(),
+    description: (j['description'] ?? '') as String,
+    fileUrl: (j['file_url'] ?? '') as String,
+    coverUrl: (j['cover_url'] ?? '') as String,
+    pages: (j['pages'] ?? 0) as int,
+    year: (j['year'] ?? 0) as int,
+    hidden: (j['hidden'] ?? false) as bool,
+    addedAt: DateTime.tryParse((j['added_at'] ?? '') as String) ?? DateTime(2026),
+  );
 }
 
 /// A saved place in a book.
@@ -133,29 +130,43 @@ class Bookmark {
   final DateTime createdAt;
   const Bookmark({required this.bookId, required this.page, this.note = '', required this.createdAt});
 
-  Map<String, dynamic> toJson() =>
-      {'book_id': bookId, 'page': page, 'note': note, 'created_at': createdAt.toIso8601String()};
+  Map<String, dynamic> toJson() => {
+    'book_id': bookId,
+    'page': page,
+    'note': note,
+    'created_at': createdAt.toIso8601String(),
+  };
   factory Bookmark.fromJson(Map<String, dynamic> j) => Bookmark(
-        bookId: j['book_id'] as String,
-        page: j['page'] as int,
-        note: (j['note'] ?? '') as String,
-        createdAt: DateTime.parse(j['created_at'] as String),
-      );
+    bookId: j['book_id'] as String,
+    page: j['page'] as int,
+    note: (j['note'] ?? '') as String,
+    createdAt: DateTime.parse(j['created_at'] as String),
+  );
 }
 
 /// Admin roles. Super-admin can do everything, editors add/edit/remove books.
 enum AdminRole { superAdmin, editor }
 
 class AdminUser {
+  final String id;
   final String email;
   final String name;
   final AdminRole role;
-  const AdminUser({required this.email, required this.name, required this.role});
+  const AdminUser({this.id = '', required this.email, required this.name, required this.role});
 
-  Map<String, dynamic> toJson() => {'email': email, 'name': name, 'role': role.name};
+  Map<String, dynamic> toJson() => {'id': id, 'email': email, 'name': name, 'role': role.name};
   factory AdminUser.fromJson(Map<String, dynamic> j) => AdminUser(
-        email: j['email'] as String,
-        name: j['name'] as String,
-        role: AdminRole.values.byName(j['role'] as String),
-      );
+    id: (j['id'] ?? '') as String,
+    email: j['email'] as String,
+    name: j['name'] as String,
+    role: AdminRole.values.byName(j['role'] as String),
+  );
+
+  /// A row of the admin_members table in Supabase.
+  factory AdminUser.fromRow(Map<String, dynamic> r) => AdminUser(
+    id: r['user_id'] as String,
+    email: r['email'] as String,
+    name: (r['name'] ?? '') as String,
+    role: r['role'] == 'super_admin' ? AdminRole.superAdmin : AdminRole.editor,
+  );
 }

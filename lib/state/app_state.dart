@@ -95,12 +95,10 @@ class AppState extends ChangeNotifier {
     return b.authorHi.isNotEmpty ? b.authorHi : authorEn;
   }
 
-  List<Book> get recentlyAdded =>
-      (List.of(books)..sort((a, b) => b.addedAt.compareTo(a.addedAt))).take(10).toList();
+  List<Book> get recentlyAdded => (List.of(books)..sort((a, b) => b.addedAt.compareTo(a.addedAt))).take(10).toList();
 
   List<Book> get continueReading {
-    final ids = lastOpened.keys.toList()
-      ..sort((a, b) => lastOpened[b]!.compareTo(lastOpened[a]!));
+    final ids = lastOpened.keys.toList()..sort((a, b) => lastOpened[b]!.compareTo(lastOpened[a]!));
     return ids.map(bookById).whereType<Book>().where((b) => !b.hidden).toList();
   }
 
@@ -122,11 +120,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     final p = await SharedPreferences.getInstance();
     p.setString(
-        'reader.progress',
-        jsonEncode({
-          for (final k in lastPage.keys)
-            k: {'page': lastPage[k], 'at': (lastOpened[k] ?? DateTime.now()).toIso8601String()}
-        }));
+      'reader.progress',
+      jsonEncode({
+        for (final k in lastPage.keys)
+          k: {'page': lastPage[k], 'at': (lastOpened[k] ?? DateTime.now()).toIso8601String()},
+      }),
+    );
   }
 
   Future<void> removeFromHistory(String bookId) async {
@@ -135,11 +134,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     final p = await SharedPreferences.getInstance();
     p.setString(
-        'reader.progress',
-        jsonEncode({
-          for (final k in lastPage.keys)
-            k: {'page': lastPage[k], 'at': (lastOpened[k] ?? DateTime.now()).toIso8601String()}
-        }));
+      'reader.progress',
+      jsonEncode({
+        for (final k in lastPage.keys)
+          k: {'page': lastPage[k], 'at': (lastOpened[k] ?? DateTime.now()).toIso8601String()},
+      }),
+    );
   }
 
   Future<void> _saveBookmarks() async {
@@ -147,8 +147,7 @@ class AppState extends ChangeNotifier {
     p.setString('reader.bookmarks', jsonEncode(bookmarks.map((b) => b.toJson()).toList()));
   }
 
-  bool isBookmarked(String bookId, int page) =>
-      bookmarks.any((b) => b.bookId == bookId && b.page == page);
+  bool isBookmarked(String bookId, int page) => bookmarks.any((b) => b.bookId == bookId && b.page == page);
 
   Future<void> toggleBookmark(String bookId, int page) async {
     if (isBookmarked(bookId, page)) {

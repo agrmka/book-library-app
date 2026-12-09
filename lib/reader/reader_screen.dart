@@ -59,7 +59,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final app = context.watch<AppState>();
     final s = app.s;
     final book = app.bookById(widget.bookId);
-    if (book == null) return Scaffold(appBar: AppBar(), body: Center(child: Text(s.noResults)));
+    if (book == null) {
+      return Scaffold(appBar: AppBar(), body: Center(child: Text(s.noResults)));
+    }
 
     final params = PdfViewerParams(
       backgroundColor: _night ? const Color(0xFF121212) : const Color(0xFFEDE6DA),
@@ -72,23 +74,29 @@ class _ReaderScreenState extends State<ReaderScreen> {
       errorBannerBuilder: (ctx, error, st, ref) => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.cloud_off, size: 48),
-            const SizedBox(height: 12),
-            Text(s.couldNotOpen, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: () => setState(() => _reloadKey++), child: Text(s.retry)),
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off, size: 48),
+              const SizedBox(height: 12),
+              Text(s.couldNotOpen, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: () => setState(() => _reloadKey++), child: Text(s.retry)),
+            ],
+          ),
         ),
       ),
       loadingBannerBuilder: (ctx, done, total) => Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          CircularProgressIndicator(value: total == null || total == 0 ? null : done / total),
-          if (total != null && total > 0) ...[
-            const SizedBox(height: 12),
-            Text('${(done / 1048576).toStringAsFixed(1)} / ${(total / 1048576).toStringAsFixed(1)} MB'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(value: total == null || total == 0 ? null : done / total),
+            if (total != null && total > 0) ...[
+              const SizedBox(height: 12),
+              Text('${(done / 1048576).toStringAsFixed(1)} / ${(total / 1048576).toStringAsFixed(1)} MB'),
+            ],
           ],
-        ]),
+        ),
       ),
       onGeneralTap: (ctx, ctrl, details) {
         if (details.type == PdfViewerGeneralTapType.tap) setState(() => _chrome = !_chrome);
@@ -98,9 +106,21 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     final key = ValueKey('${book.id}-$_reloadKey');
     Widget viewer = book.fileUrl.startsWith('asset:')
-        ? PdfViewer.asset(book.fileUrl.substring(6), key: key, controller: _controller, params: params, initialPageNumber: widget.initialPage)
-        : PdfViewer.uri(Uri.parse(book.fileUrl), key: key, controller: _controller, params: params,
-            initialPageNumber: widget.initialPage, preferRangeAccess: true);
+        ? PdfViewer.asset(
+            book.fileUrl.substring(6),
+            key: key,
+            controller: _controller,
+            params: params,
+            initialPageNumber: widget.initialPage,
+          )
+        : PdfViewer.uri(
+            Uri.parse(book.fileUrl),
+            key: key,
+            controller: _controller,
+            params: params,
+            initialPageNumber: widget.initialPage,
+            preferRangeAccess: true,
+          );
 
     if (_night) {
       // Invert colours: white page -> dark page, black text -> light text.
@@ -134,7 +154,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     if (!marked) {
                       ScaffoldMessenger.of(context)
                         ..hideCurrentSnackBar()
-                        ..showSnackBar(SnackBar(content: Text('${s.bookmarkAdded} · ${s.page} $_page'), duration: const Duration(seconds: 1)));
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text('${s.bookmarkAdded} · ${s.page} $_page'),
+                            duration: const Duration(seconds: 1),
+                          ),
+                        );
                     }
                   },
                 ),
@@ -147,18 +172,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
               child: Container(
                 height: 56,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(children: [
-                  TextButton(onPressed: _goToPageDialog, child: Text('${s.page} $_page / $_pageCount')),
-                  Expanded(
-                    child: Slider(
-                      value: _page.clamp(1, _pageCount).toDouble(),
-                      min: 1,
-                      max: _pageCount.toDouble() < 2 ? 2 : _pageCount.toDouble(),
-                      onChanged: (v) => setState(() => _page = v.round()),
-                      onChangeEnd: (v) => _controller.goToPage(pageNumber: v.round()),
+                child: Row(
+                  children: [
+                    TextButton(onPressed: _goToPageDialog, child: Text('${s.page} $_page / $_pageCount')),
+                    Expanded(
+                      child: Slider(
+                        value: _page.clamp(1, _pageCount).toDouble(),
+                        min: 1,
+                        max: _pageCount.toDouble() < 2 ? 2 : _pageCount.toDouble(),
+                        onChanged: (v) => setState(() => _page = v.round()),
+                        onChangeEnd: (v) => _controller.goToPage(pageNumber: v.round()),
+                      ),
                     ),
-                  ),
-                ]),
+                  ],
+                ),
               ),
             )
           : null,

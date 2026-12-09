@@ -65,9 +65,12 @@ class BookCover extends StatelessWidget {
         child: book.coverUrl.isEmpty
             ? drawn()
             : book.coverUrl.startsWith('data:')
-                ? Image.memory(base64Decode(book.coverUrl.split(',').last), fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => drawn())
-                : Image.network(book.coverUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => drawn()),
+            ? Image.memory(
+                base64Decode(book.coverUrl.split(',').last),
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => drawn(),
+              )
+            : Image.network(book.coverUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => drawn()),
       ),
     );
   }
@@ -99,8 +102,12 @@ class BookCard extends StatelessWidget {
                 LinearProgressIndicator(value: progress, minHeight: 3, borderRadius: BorderRadius.circular(2)),
               ],
               const SizedBox(height: 6),
-              Text(book.displayTitle(hi), maxLines: 2, overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
+              Text(
+                book.displayTitle(hi),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+              ),
             ],
           ),
         ),
@@ -136,14 +143,16 @@ class BookTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(book.displayTitle(app.hindiUi), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                  if (second.isNotEmpty) Text(second, style: t.bodySmall?.copyWith(color: t.bodySmall?.color?.withValues(alpha: 0.7))),
+                  if (second.isNotEmpty)
+                    Text(second, style: t.bodySmall?.copyWith(color: t.bodySmall?.color?.withValues(alpha: 0.7))),
                   const SizedBox(height: 4),
                   Text(book.displayAuthor(app.hindiUi), style: t.bodyMedium),
                   const SizedBox(height: 6),
-                  Wrap(spacing: 6, runSpacing: 4, children: [
-                    _Pill(s.language_(book.language)),
-                    _Pill(s.category_(book.category)),
-                  ]),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [_Pill(s.language_(book.language)), _Pill(s.category_(book.category))],
+                  ),
                 ],
               ),
             ),
@@ -177,10 +186,14 @@ class SectionHeader extends StatelessWidget {
   final String? seeAllLabel;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 8, 8),
-        child: Row(children: [
-          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
-          if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: Text(seeAllLabel ?? 'See all')),
-        ]),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 20, 8, 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+        ),
+        if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: Text(seeAllLabel ?? 'See all')),
+      ],
+    ),
+  );
 }

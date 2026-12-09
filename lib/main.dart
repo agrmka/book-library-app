@@ -1,19 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'config.dart';
 import 'data/book_repository.dart';
+import 'data/supabase_book_repository.dart';
 import 'reader/reader_shell.dart';
 import 'state/app_state.dart';
 import 'util/cache_service.dart';
 import 'widgets/theme.dart';
 
 /// Reader app (Android). The admin website starts from main_admin.dart.
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   trimBookCache();
+  if (useOnlineLibrary) {
+    await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
+  }
   runApp(
     ChangeNotifierProvider(
-      create: (_) => AppState(LocalBookRepository())..load(),
+      create: (_) => AppState(useOnlineLibrary ? SupabaseBookRepository() : LocalBookRepository())..load(),
       child: const LibraryApp(),
     ),
   );

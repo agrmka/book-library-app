@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,8 +16,24 @@ abstract class BookRepository {
   Future<void> saveBook(Book book);
   Future<void> deleteBook(String id);
   Future<List<String>> fetchCategories();
-  Future<void> saveCategories(List<String> categories);
+  Future<void> addCategory(String name);
+  Future<void> renameCategory(String from, String to);
+  Future<void> deleteCategory(String name);
+
+  /// Only the sample library can be reset.
+  bool get canReset;
   Future<void> resetToSamples();
+}
+
+/// A random id (UUID v4) for a new book.
+String newId() {
+  final r = Random.secure();
+  final b = List<int>.generate(16, (_) => r.nextInt(256));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  String h(int i) => b[i].toRadixString(16).padLeft(2, '0');
+  final x = List.generate(16, h).join();
+  return '${x.substring(0, 8)}-${x.substring(8, 12)}-${x.substring(12, 16)}-${x.substring(16, 20)}-${x.substring(20)}';
 }
 
 class LocalBookRepository implements BookRepository {
@@ -53,7 +70,8 @@ class LocalBookRepository implements BookRepository {
 
   @override
   Future<void> deleteBook(String id) async {
-    final books = await fetchBooks()..removeWhere((b) => b.id == id);
+    final books = await fetchBooks()
+      ..removeWhere((b) => b.id == id);
     await _writeAll(books);
   }
 
@@ -63,11 +81,31 @@ class LocalBookRepository implements BookRepository {
     return p.getStringList(_catsKey) ?? List.of(defaultCategories);
   }
 
+  Future<void> _saveCats(List<String> c) async => (await _prefs).setStringList(_catsKey, c);
+
   @override
-  Future<void> saveCategories(List<String> categories) async {
-    final p = await _prefs;
-    await p.setStringList(_catsKey, categories);
+  Future<void> addCategory(String name) async {
+    final c = await fetchCategories();
+    if (!c.contains(name)) await _saveCats([...c, name]);
   }
+
+  @override
+  Future<void> renameCategory(String from, String to) async {
+    final c = await fetchCategories();
+    await _saveCats([for (final x in c) x == from ? to : x]);
+    for (final b in (await fetchBooks()).where((b) => b.category == from)) {
+      await saveBook(b.copyWith(category: to));
+    }
+  }
+
+  @override
+  Future<void> deleteCategory(String name) async {
+    final c = await fetchCategories();
+    await _saveCats(c.where((x) => x != name).toList());
+  }
+
+  @override
+  bool get canReset => true;
 
   @override
   Future<void> resetToSamples() async {

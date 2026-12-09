@@ -23,11 +23,13 @@ class HomeScreen extends StatelessWidget {
     final cont = app.continueReading;
     return Scaffold(
       appBar: AppBar(
-        title: Row(children: [
-          Icon(Icons.auto_stories, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: 10),
-          Text(s.appName, style: const TextStyle(fontWeight: FontWeight.w800)),
-        ]),
+        title: Row(
+          children: [
+            Icon(Icons.auto_stories, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(width: 10),
+            Text(s.appName, style: const TextStyle(fontWeight: FontWeight.w800)),
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => app.setHindi(!app.hindiUi),
@@ -56,22 +58,28 @@ class HomeScreen extends StatelessWidget {
                     color: Theme.of(context).cardTheme.color,
                     borderRadius: BorderRadius.circular(28),
                   ),
-                  child: Row(children: [
-                    const Icon(Icons.search),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(s.searchHint, style: TextStyle(color: Theme.of(context).hintColor))),
-                  ]),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.search),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(s.searchHint, style: TextStyle(color: Theme.of(context).hintColor)),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
             if (app.books.isNotEmpty && app.books.every((b) => b.fileUrl.startsWith('asset:')))
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Row(children: [
-                  Icon(Icons.info_outline, size: 16, color: Theme.of(context).hintColor),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(s.sampleNotice, style: Theme.of(context).textTheme.bodySmall)),
-                ]),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline, size: 16, color: Theme.of(context).hintColor),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text(s.sampleNotice, style: Theme.of(context).textTheme.bodySmall)),
+                  ],
+                ),
               ),
             if (cont.isNotEmpty) ...[
               SectionHeader(s.continueReading),
@@ -117,8 +125,11 @@ class HomeScreen extends StatelessWidget {
             SectionHeader(
               s.recentlyAdded,
               seeAllLabel: s.seeAll,
-              onSeeAll: () => Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => BookListScreen(title: s.allBooks, filter: (_) => true))),
+              onSeeAll: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => BookListScreen(title: s.allBooks, filter: (_) => true),
+                ),
+              ),
             ),
             SizedBox(
               height: 210,
@@ -127,21 +138,29 @@ class HomeScreen extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 itemCount: app.recentlyAdded.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, i) => BookCard(book: app.recentlyAdded[i], onTap: () => openBook(context, app.recentlyAdded[i])),
+                itemBuilder: (_, i) =>
+                    BookCard(book: app.recentlyAdded[i], onTap: () => openBook(context, app.recentlyAdded[i])),
               ),
             ),
             SectionHeader(s.languages),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final l in app.languages)
-                  ActionChip(
-                    avatar: const Icon(Icons.translate, size: 18),
-                    label: Text('${s.language_(l)}  ·  ${app.books.where((b) => b.language == l).length}'),
-                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                        builder: (_) => BookListScreen(title: s.language_(l), filter: (b) => b.language == l))),
-                  ),
-              ]),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final l in app.languages)
+                    ActionChip(
+                      avatar: const Icon(Icons.translate, size: 18),
+                      label: Text('${s.language_(l)}  ·  ${app.books.where((b) => b.language == l).length}'),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => BookListScreen(title: s.language_(l), filter: (b) => b.language == l),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ],
         ),
@@ -162,29 +181,38 @@ class _CategoryTile extends StatelessWidget {
     final s = context.read<AppState>().s;
     return InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => BookListScreen(title: label, filter: (b) => b.category == name, showLanguageFilter: true))),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => BookListScreen(title: label, filter: (b) => b.category == name, showLanguageFilter: true),
+        ),
+      ),
       child: Ink(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(14),
           gradient: LinearGradient(colors: [c[0], c[1]]),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(children: [
-          Icon(categoryIcon(name), color: Colors.white),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                Text(s.nBooks(count), style: const TextStyle(color: Colors.white70, fontSize: 12)),
-              ],
+        child: Row(
+          children: [
+            Icon(categoryIcon(name), color: Colors.white),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                  ),
+                  Text(s.nBooks(count), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                ],
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }

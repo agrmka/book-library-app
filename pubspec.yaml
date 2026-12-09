@@ -40,6 +40,7 @@ dependencies:
   pdfrx: ^3.5.0
   http: ^1.6.0
   file_picker: ^13.5.0
+  supabase_flutter: ^2.18.4
 
 dev_dependencies:
   flutter_test:

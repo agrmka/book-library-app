@@ -4,21 +4,57 @@
 library;
 
 const _vowelsIndep = {
-  'अ': 'a', 'आ': 'a', 'इ': 'i', 'ई': 'i', 'उ': 'u', 'ऊ': 'u', 'ऋ': 'ri',
-  'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au',
+  'अ': 'a',
+  'आ': 'a',
+  'इ': 'i',
+  'ई': 'i',
+  'उ': 'u',
+  'ऊ': 'u',
+  'ऋ': 'ri',
+  'ए': 'e',
+  'ऐ': 'ai',
+  'ओ': 'o',
+  'औ': 'au',
 };
-const _matras = {
-  'ा': 'a', 'ि': 'i', 'ी': 'i', 'ु': 'u', 'ू': 'u', 'ृ': 'ri',
-  'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au',
-};
+const _matras = {'ा': 'a', 'ि': 'i', 'ी': 'i', 'ु': 'u', 'ू': 'u', 'ृ': 'ri', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au'};
 const _consonants = {
-  'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'ङ': 'n',
-  'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh', 'ञ': 'n',
-  'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n',
-  'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
-  'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm',
-  'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v', 'श': 'sh', 'ष': 'sh',
-  'स': 's', 'ह': 'h', 'ळ': 'l', 'क़': 'k', 'ज़': 'z', 'फ़': 'f',
+  'क': 'k',
+  'ख': 'kh',
+  'ग': 'g',
+  'घ': 'gh',
+  'ङ': 'n',
+  'च': 'ch',
+  'छ': 'chh',
+  'ज': 'j',
+  'झ': 'jh',
+  'ञ': 'n',
+  'ट': 't',
+  'ठ': 'th',
+  'ड': 'd',
+  'ढ': 'dh',
+  'ण': 'n',
+  'त': 't',
+  'थ': 'th',
+  'द': 'd',
+  'ध': 'dh',
+  'न': 'n',
+  'प': 'p',
+  'फ': 'ph',
+  'ब': 'b',
+  'भ': 'bh',
+  'म': 'm',
+  'य': 'y',
+  'र': 'r',
+  'ल': 'l',
+  'व': 'v',
+  'श': 'sh',
+  'ष': 'sh',
+  'स': 's',
+  'ह': 'h',
+  'ळ': 'l',
+  'क़': 'k',
+  'ज़': 'z',
+  'फ़': 'f',
 };
 const _virama = '्';
 
@@ -33,8 +69,7 @@ String devanagariToRoman(String s) {
       final next = i + 1 < chars.length ? chars[i + 1] : '';
       final isEnd = next.isEmpty || next == ' ';
       // Inherent "a" unless a matra/virama follows; drop it at word end (Hindi style).
-      if (!_matras.containsKey(next) && next != _virama && !isEnd &&
-          !(next == 'ं' || next == 'ँ' || next == 'ः')) {
+      if (!_matras.containsKey(next) && next != _virama && !isEnd && !(next == 'ं' || next == 'ँ' || next == 'ः')) {
         out.write('a');
       } else if (next == 'ं' || next == 'ँ' || next == 'ः') {
         out.write('a');
@@ -55,9 +90,24 @@ String devanagariToRoman(String s) {
 }
 
 const _diacritics = {
-  'ā': 'a', 'ī': 'i', 'ū': 'u', 'ṛ': 'ri', 'ṝ': 'ri', 'ḷ': 'l', 'ē': 'e', 'ō': 'o',
-  'ṃ': 'm', 'ṁ': 'm', 'ḥ': 'h', 'ṅ': 'n', 'ñ': 'n', 'ṭ': 't', 'ḍ': 'd', 'ṇ': 'n',
-  'ś': 'sh', 'ṣ': 'sh',
+  'ā': 'a',
+  'ī': 'i',
+  'ū': 'u',
+  'ṛ': 'ri',
+  'ṝ': 'ri',
+  'ḷ': 'l',
+  'ē': 'e',
+  'ō': 'o',
+  'ṃ': 'm',
+  'ṁ': 'm',
+  'ḥ': 'h',
+  'ṅ': 'n',
+  'ñ': 'n',
+  'ṭ': 't',
+  'ḍ': 'd',
+  'ṇ': 'n',
+  'ś': 'sh',
+  'ṣ': 'sh',
 };
 
 /// Reduce any text to a loose comparable key: lower case, roman letters,
@@ -69,7 +119,8 @@ String searchKey(String input) {
     final c = String.fromCharCode(r);
     b.write(_diacritics[c] ?? c);
   }
-  s = b.toString()
+  s = b
+      .toString()
       .replaceAll(RegExp(r'[^a-z0-9 ]'), ' ')
       .replaceAll('ee', 'i')
       .replaceAll('oo', 'u')

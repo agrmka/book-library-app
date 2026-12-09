@@ -34,7 +34,10 @@ class S {
   String get bookmarks => _t('Bookmarks', 'बुकमार्क');
   String get addBookmark => _t('Bookmark this page', 'इस पृष्ठ को बुकमार्क करें');
   String get bookmarkAdded => _t('Bookmark added', 'बुकमार्क जोड़ा गया');
-  String get noBookmarks => _t('No bookmarks yet. Tap the bookmark icon while reading.', 'अभी कोई बुकमार्क नहीं। पढ़ते समय बुकमार्क चिह्न दबाएँ।');
+  String get noBookmarks => _t(
+    'No bookmarks yet. Tap the bookmark icon while reading.',
+    'अभी कोई बुकमार्क नहीं। पढ़ते समय बुकमार्क चिह्न दबाएँ।',
+  );
   String get noReading => _t('Books you open will appear here.', 'आप जो पुस्तकें खोलेंगे, वे यहाँ दिखेंगी।');
   String get history => _t('Reading history', 'पढ़ने का इतिहास');
   String get appLanguage => _t('App language', 'ऐप की भाषा');
@@ -46,31 +49,34 @@ class S {
   String get cacheCleared => _t('Cache cleared', 'कैश हटाया गया');
   String get about => _t('About', 'परिचय');
   String get aboutText => _t(
-      'A free library of books on Indian spiritual traditions and Ayurveda. No ads, no sign-in needed to read.',
-      'भारतीय आध्यात्मिक परम्परा और आयुर्वेद की पुस्तकों का निःशुल्क पुस्तकालय। कोई विज्ञापन नहीं, पढ़ने के लिए लॉगिन की आवश्यकता नहीं।');
-  String get sampleNotice => _t('Sample library: real books will be added soon.', 'नमूना पुस्तकालय: असली पुस्तकें जल्द जोड़ी जाएँगी।');
-  String get couldNotOpen => _t('Could not open this book. Check your internet connection and try again.',
-      'पुस्तक नहीं खुल सकी। इंटरनेट कनेक्शन जाँचकर फिर प्रयास करें।');
+    'A free library of books on Indian spiritual traditions and Ayurveda. No ads, no sign-in needed to read.',
+    'भारतीय आध्यात्मिक परम्परा और आयुर्वेद की पुस्तकों का निःशुल्क पुस्तकालय। कोई विज्ञापन नहीं, पढ़ने के लिए लॉगिन की आवश्यकता नहीं।',
+  );
+  String get sampleNotice =>
+      _t('Sample library: real books will be added soon.', 'नमूना पुस्तकालय: असली पुस्तकें जल्द जोड़ी जाएँगी।');
+  String get couldNotOpen => _t(
+    'Could not open this book. Check your internet connection and try again.',
+    'पुस्तक नहीं खुल सकी। इंटरनेट कनेक्शन जाँचकर फिर प्रयास करें।',
+  );
   String get retry => _t('Try again', 'फिर प्रयास करें');
   String get goToPage => _t('Go to page', 'पृष्ठ पर जाएँ');
   String get filter => _t('Filter', 'फ़िल्टर');
   String get all => _t('All', 'सभी');
   String nBooks(int n) => hi ? '$n पुस्तकें' : (n == 1 ? '1 book' : '$n books');
 
-  String language_(String l) => !hi
-      ? l
-      : const {'Hindi': 'हिंदी', 'Sanskrit': 'संस्कृत', 'English': 'अंग्रेज़ी'}[l] ?? l;
+  String language_(String l) =>
+      !hi ? l : const {'Hindi': 'हिंदी', 'Sanskrit': 'संस्कृत', 'English': 'अंग्रेज़ी'}[l] ?? l;
 
   String category_(String c) => !hi
       ? c
       : const {
-            'Vedas & Upanishads': 'वेद एवं उपनिषद्',
-            'Bhagavad Gita': 'भगवद्गीता',
-            'Yoga': 'योग',
-            'Ayurveda': 'आयुर्वेद',
-            'Epics & Puranas': 'इतिहास एवं पुराण',
-            'Bhakti & Stotras': 'भक्ति एवं स्तोत्र',
-            'Vedanta': 'वेदान्त',
-          }[c] ??
-          c;
+              'Vedas & Upanishads': 'वेद एवं उपनिषद्',
+              'Bhagavad Gita': 'भगवद्गीता',
+              'Yoga': 'योग',
+              'Ayurveda': 'आयुर्वेद',
+              'Epics & Puranas': 'इतिहास एवं पुराण',
+              'Bhakti & Stotras': 'भक्ति एवं स्तोत्र',
+              'Vedanta': 'वेदान्त',
+            }[c] ??
+            c;
 }
