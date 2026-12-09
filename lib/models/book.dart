@@ -1,3 +1,7 @@
+/// Where a book is in its life: Draft (being prepared), Live (readers see
+/// it) or Hidden (taken out of the app for now).
+enum BookStatus { live, draft, hidden }
+
 /// One book in the library catalogue.
 ///
 /// Titles and authors have an English (roman) field and a Devanagari field,
@@ -28,6 +32,9 @@ class Book {
   final int pages;
   final int year;
   final bool hidden;
+
+  /// True for a Draft (always hidden from readers too).
+  final bool draft;
   final DateTime addedAt;
 
   const Book({
@@ -45,6 +52,7 @@ class Book {
     this.pages = 0,
     this.year = 0,
     this.hidden = false,
+    this.draft = false,
     required this.addedAt,
   });
 
@@ -58,6 +66,19 @@ class Book {
   /// Author in the same script as the main title where we have it.
   String displayAuthor([bool hindiUi = false]) =>
       (authorHi.isNotEmpty && (hindiUi || titleHi.isNotEmpty)) ? authorHi : authorEn;
+
+  BookStatus get status => !hidden ? BookStatus.live : (draft ? BookStatus.draft : BookStatus.hidden);
+
+  Book withStatus(BookStatus s) => copyWith(hidden: s != BookStatus.live, draft: s == BookStatus.draft);
+
+  /// What still needs filling in before this book looks right in the app.
+  List<String> get missing => [
+    if (authorEn.trim().isEmpty || const {'na', 'n/a', 'unknown', '-'}.contains(authorEn.trim().toLowerCase()))
+      'Author',
+    if (titleHi.isEmpty && language != 'English') 'Devanagari title',
+    if (RegExp(r'_|\.pdf$|^(scan|img|dsc|document)\b', caseSensitive: false).hasMatch(titleEn)) 'Title check',
+    if (category == 'Others' || category == 'Other') 'Subject',
+  ];
 
   Book copyWith({
     String? titleEn,
@@ -73,6 +94,7 @@ class Book {
     int? pages,
     int? year,
     bool? hidden,
+    bool? draft,
   }) => Book(
     id: id,
     titleEn: titleEn ?? this.titleEn,
@@ -88,6 +110,7 @@ class Book {
     pages: pages ?? this.pages,
     year: year ?? this.year,
     hidden: hidden ?? this.hidden,
+    draft: draft ?? this.draft,
     addedAt: addedAt,
   );
 
@@ -106,6 +129,7 @@ class Book {
     'pages': pages,
     'year': year,
     'hidden': hidden,
+    'status': status.name,
     'added_at': addedAt.toIso8601String(),
   };
 
@@ -124,6 +148,7 @@ class Book {
     pages: (j['pages'] ?? 0) as int,
     year: (j['year'] ?? 0) as int,
     hidden: (j['hidden'] ?? false) as bool,
+    draft: j['status'] == 'draft',
     addedAt: DateTime.tryParse((j['added_at'] ?? '') as String) ?? DateTime(2026),
   );
 }

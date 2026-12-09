@@ -1,32 +1,87 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../data/supabase_book_repository.dart';
 import '../models/book.dart';
 import '../util/search.dart';
 import '../widgets/book_widgets.dart';
+import '../widgets/theme.dart';
 import 'admin_state.dart';
 import 'book_form.dart';
 
+/// The library: every book with its status (Draft, Live, Hidden), what is
+/// still missing, and tools to change many books at once.
 class BooksPage extends StatefulWidget {
   const BooksPage({super.key});
   @override
   State<BooksPage> createState() => _BooksPageState();
 }
 
+enum _View { all, live, draft, hidden, needsInfo }
+
 class _BooksPageState extends State<BooksPage> {
   String _q = '';
   String? _cat;
   String? _lang;
-  bool _onlyHidden = false;
+  _View _view = _View.all;
+  final Set<String> _selected = {};
+  bool _busy = false;
 
-  Future<void> _confirmDelete(Book b) async {
+  bool _inView(Book b, _View v) => switch (v) {
+    _View.all => true,
+    _View.live => b.status == BookStatus.live,
+    _View.draft => b.status == BookStatus.draft,
+    _View.hidden => b.status == BookStatus.hidden,
+    _View.needsInfo => b.missing.isNotEmpty,
+  };
+
+  void _edit([Book? b]) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookFormScreen(book: b)));
+
+  Future<void> _run(Future<void> Function() job, String done) async {
+    setState(() => _busy = true);
+    try {
+      await job();
+      if (mounted) {
+        setState(_selected.clear);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done)));
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  List<Book> _picked(AdminState admin) => admin.books.where((b) => _selected.contains(b.id)).toList();
+
+  Future<void> _setStatus(AdminState admin, BookStatus s) => _run(
+    () => admin.saveMany(_picked(admin).map((b) => b.withStatus(s))),
+    '${_selected.length} book(s) set to ${statusLabel(s)}',
+  );
+
+  Future<void> _setSubject(AdminState admin) async {
+    final cat = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text('Subject for ${_selected.length} book(s)'),
+        children: [
+          for (final c in admin.categories) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, c), child: Text(c)),
+        ],
+      ),
+    );
+    if (cat == null) return;
+    await _run(() => admin.saveMany(_picked(admin).map((b) => b.copyWith(category: cat))), 'Subject set to $cat');
+  }
+
+  Future<void> _remove(AdminState admin) async {
+    final n = _selected.length;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Remove this book?'),
-        content: Text(
-          '“${b.titleEn}” will be removed from the library for everyone. '
-          'If you only want to take it out of the app for a while, use “Hide” instead.',
+        title: Text('Remove $n book(s)?'),
+        content: const Text(
+          'They will be removed from the library for everyone. '
+          'To take books out of the app for a while, set them to Hidden instead.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
@@ -38,28 +93,37 @@ class _BooksPageState extends State<BooksPage> {
         ],
       ),
     );
-    if (ok == true && mounted) {
-      await context.read<AdminState>().deleteBook(b.id);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Removed “${b.titleEn}”')));
-    }
+    if (ok == true) await _run(() => admin.deleteMany(Set.of(_selected)), 'Removed $n book(s)');
   }
-
-  void _edit([Book? b]) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BookFormScreen(book: b)));
 
   @override
   Widget build(BuildContext context) {
     final admin = context.watch<AdminState>();
+    final c = Theme.of(context).colorScheme;
     final langs = admin.books.map((b) => b.language).toSet().toList()..sort();
-    final list = admin.books.where((b) {
+    final base = admin.books.where((b) {
       if (_cat != null && b.category != _cat) return false;
       if (_lang != null && b.language != _lang) return false;
-      if (_onlyHidden && !b.hidden) return false;
       return matchesQuery([b.titleEn, b.titleHi, b.authorEn, b.authorHi, ...b.tags].join(' '), _q);
-    }).toList()..sort((a, b) => b.addedAt.compareTo(a.addedAt));
+    }).toList();
+    final list = base.where((b) => _inView(b, _view)).toList()..sort((a, b) => b.addedAt.compareTo(a.addedAt));
+    _selected.removeWhere((id) => !admin.books.any((b) => b.id == id));
+    final allPicked = list.isNotEmpty && list.every((b) => _selected.contains(b.id));
+
+    Widget viewChip(_View v, String label) {
+      final n = base.where((b) => _inView(b, v)).length;
+      final warn = v == _View.needsInfo && n > 0;
+      return ChoiceChip(
+        label: Text('$label · $n'),
+        selected: _view == v,
+        onSelected: (_) => setState(() => _view = v),
+        labelStyle: warn && _view != v ? TextStyle(color: c.error, fontWeight: FontWeight.w600) : null,
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Books (${admin.books.length})'),
+        title: const Text('Library', style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -73,101 +137,246 @@ class _BooksPageState extends State<BooksPage> {
       ),
       body: Column(
         children: [
+          if (admin.online && SupabaseBookRepository.statusColumnMissing)
+            MaterialBanner(
+              leading: const Icon(Icons.info_outline),
+              content: const Text(
+                'Drafts need a small database update: run supabase/003_book_status.sql in the Supabase SQL editor. '
+                'Until then a Draft is saved as Hidden.',
+              ),
+              actions: [const SizedBox.shrink()],
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: Wrap(
-              spacing: 12,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: 320,
-                  child: TextField(
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search),
-                      hintText: 'Search title, author, tag',
-                      border: OutlineInputBorder(),
-                      isDense: true,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 300,
+                    child: TextField(
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'Search title, author, tag',
+                        border: OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      onChanged: (v) => setState(() => _q = v),
                     ),
-                    onChanged: (v) => setState(() => _q = v),
                   ),
-                ),
-                _Drop(
-                  label: 'Category',
-                  value: _cat,
-                  items: admin.categories,
-                  onChanged: (v) => setState(() => _cat = v),
-                ),
-                _Drop(label: 'Language', value: _lang, items: langs, onChanged: (v) => setState(() => _lang = v)),
-                FilterChip(
-                  label: const Text('Hidden only'),
-                  selected: _onlyHidden,
-                  onSelected: (v) => setState(() => _onlyHidden = v),
-                ),
-                Text('${list.length} shown', style: Theme.of(context).textTheme.bodySmall),
-              ],
+                  _Drop(
+                    label: 'Subject',
+                    value: _cat,
+                    items: admin.categories,
+                    onChanged: (v) => setState(() => _cat = v),
+                  ),
+                  _Drop(label: 'Language', value: _lang, items: langs, onChanged: (v) => setState(() => _lang = v)),
+                ],
+              ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  viewChip(_View.all, 'All'),
+                  viewChip(_View.live, 'Live'),
+                  viewChip(_View.draft, 'Drafts'),
+                  viewChip(_View.hidden, 'Hidden'),
+                  viewChip(_View.needsInfo, 'Needs info'),
+                ],
+              ),
+            ),
+          ),
+          if (_selected.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(12)),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    '${_selected.length} selected',
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 15),
+                  ),
+                  const SizedBox(width: 8),
+                  for (final s in BookStatus.values)
+                    _BarButton('Make ${statusLabel(s)}', _busy ? null : () => _setStatus(admin, s)),
+                  _BarButton('Set subject', _busy ? null : () => _setSubject(admin)),
+                  _BarButton('Remove', _busy ? null : () => _remove(admin)),
+                  _BarButton('Clear selection', () => setState(_selected.clear)),
+                  if (_busy) const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                ],
+              ),
+            ),
           const Divider(height: 1),
+          if (list.isNotEmpty)
+            CheckboxListTile(
+              dense: true,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: Text('Select all ${list.length} shown'),
+              value: allPicked,
+              onChanged: (v) => setState(() {
+                if (v == true) {
+                  _selected.addAll(list.map((b) => b.id));
+                } else {
+                  _selected.removeAll(list.map((b) => b.id));
+                }
+              }),
+            ),
           Expanded(
             child: list.isEmpty
                 ? const Center(child: Text('No books match.'))
                 : ListView.separated(
                     itemCount: list.length,
                     separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (_, i) {
-                      final b = list[i];
-                      return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                        leading: Opacity(
-                          opacity: b.hidden ? 0.4 : 1,
-                          child: BookCover(book: b, width: 40),
-                        ),
-                        title: Text(
-                          b.titleHi.isEmpty ? b.titleEn : '${b.titleEn}  ·  ${b.titleHi}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: b.hidden ? Theme.of(context).hintColor : null,
-                          ),
-                        ),
-                        subtitle: Text(
-                          [
-                            b.authorEn,
-                            b.language,
-                            b.category,
-                            if (b.tags.isNotEmpty) b.tags.join(', '),
-                            if (b.hidden) 'HIDDEN',
-                          ].join('  ·  '),
-                        ),
-                        onTap: () => _edit(b),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: b.hidden ? 'Show in app' : 'Hide from app',
-                              icon: Icon(b.hidden ? Icons.visibility_off : Icons.visibility_outlined),
-                              onPressed: () => admin.setHidden(b, !b.hidden),
-                            ),
-                            IconButton(
-                              tooltip: 'Edit',
-                              icon: const Icon(Icons.edit_outlined),
-                              onPressed: () => _edit(b),
-                            ),
-                            IconButton(
-                              tooltip: 'Remove',
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () => _confirmDelete(b),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                    itemBuilder: (_, i) => _BookRow(
+                      book: list[i],
+                      selected: _selected.contains(list[i].id),
+                      onSelect: (v) => setState(() => v ? _selected.add(list[i].id) : _selected.remove(list[i].id)),
+                      onOpen: () => _edit(list[i]),
+                    ),
                   ),
           ),
         ],
       ),
     );
   }
+}
+
+String statusLabel(BookStatus s) => switch (s) {
+  BookStatus.live => 'Live',
+  BookStatus.draft => 'Draft',
+  BookStatus.hidden => 'Hidden',
+};
+
+/// Coloured label for a book's status.
+class StatusPill extends StatelessWidget {
+  const StatusPill(this.status, {super.key});
+  final BookStatus status;
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (status) {
+      BookStatus.live => (const Color(0xFFE3F0E6), const Color(0xFF1F5A2E)),
+      BookStatus.draft => (const Color(0xFFFBEBD6), const Color(0xFF8A4A0E)),
+      BookStatus.hidden => (const Color(0xFFECE7E1), const Color(0xFF55493E)),
+    };
+    return _Pill(statusLabel(status), bg, fg);
+  }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill(this.text, this.bg, this.fg);
+  final String text;
+  final Color bg, fg;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg),
+    ),
+  );
+}
+
+class _BookRow extends StatelessWidget {
+  const _BookRow({required this.book, required this.selected, required this.onSelect, required this.onOpen});
+  final Book book;
+  final bool selected;
+  final ValueChanged<bool> onSelect;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final b = book;
+    return Material(
+      color: selected ? saffronLight.withValues(alpha: 0.45) : Colors.transparent,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Row(
+            children: [
+              Checkbox(value: selected, onChanged: (v) => onSelect(v ?? false)),
+              Opacity(
+                opacity: b.status == BookStatus.live ? 1 : 0.55,
+                child: BookCover(book: b, width: 40),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                flex: 4,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(b.displayTitle(), style: titleStyle(17, color: c.onSurface)),
+                    if (b.secondaryTitle.isNotEmpty)
+                      Text(b.secondaryTitle, style: TextStyle(fontSize: 13, color: c.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              Expanded(
+                flex: 3,
+                child: Text(
+                  b.authorEn.isEmpty ? '—' : b.authorEn,
+                  style: const TextStyle(fontSize: 14),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Expanded(flex: 2, child: Text(b.language, style: const TextStyle(fontSize: 14))),
+              Expanded(flex: 2, child: Text(b.category, style: const TextStyle(fontSize: 14))),
+              SizedBox(
+                width: 80,
+                child: Align(alignment: Alignment.centerLeft, child: StatusPill(b.status)),
+              ),
+              Expanded(
+                flex: 3,
+                child: Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final m in b.missing)
+                      _Pill(
+                        m == 'Title check' ? 'Check title' : 'No ${m.toLowerCase()}',
+                        const Color(0xFFFBE3E0),
+                        const Color(0xFF9A1B12),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BarButton extends StatelessWidget {
+  const _BarButton(this.label, this.onPressed);
+  final String label;
+  final VoidCallback? onPressed;
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    style: OutlinedButton.styleFrom(
+      foregroundColor: Colors.white,
+      side: const BorderSide(color: Color(0xFF6E5A4A)),
+      visualDensity: VisualDensity.compact,
+    ),
+    onPressed: onPressed,
+    child: Text(label),
+  );
 }
 
 class _Drop extends StatelessWidget {
@@ -181,7 +390,7 @@ class _Drop extends StatelessWidget {
     value: value,
     hint: Text(label),
     items: [
-      DropdownMenuItem(value: null, child: Text('All ${label.toLowerCase()}s'.replaceAll('ys', 'ies'))),
+      DropdownMenuItem(value: null, child: Text('Any ${label.toLowerCase()}')),
       for (final i in items) DropdownMenuItem(value: i, child: Text(i)),
     ],
     onChanged: onChanged,

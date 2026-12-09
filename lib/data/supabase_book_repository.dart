@@ -12,6 +12,7 @@ class SupabaseBookRepository implements BookRepository {
   @override
   Future<List<Book>> fetchBooks() async {
     final rows = await _db.from('books').select().order('added_at', ascending: false);
+    if (rows.isNotEmpty) statusColumnMissing = !rows.first.containsKey('status');
     return rows.map(Book.fromJson).toList();
   }
 
@@ -20,7 +21,31 @@ class SupabaseBookRepository implements BookRepository {
     final row = book.toJson()
       ..remove('added_at')
       ..['updated_at'] = DateTime.now().toUtc().toIso8601String();
-    await _db.from('books').upsert(row);
+    if (statusColumnMissing) row.remove('status');
+    try {
+      await _db.from('books').upsert(row);
+    } on PostgrestException catch (e) {
+      // Database not yet updated with supabase/003_book_status.sql:
+      // save without the status (Draft then behaves like Hidden).
+      if (row.containsKey('status') && e.message.contains('status')) {
+        statusColumnMissing = true;
+        row.remove('status');
+        await _db.from('books').upsert(row);
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  /// True when the database does not have the "status" column yet.
+  static bool statusColumnMissing = false;
+
+  @override
+  Future<void> renameAuthor(String fromEn, String toEn, String toHi) async {
+    await _db
+        .from('books')
+        .update({'author_en': toEn, 'author_hi': toHi, 'updated_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('author_en', fromEn);
   }
 
   @override
