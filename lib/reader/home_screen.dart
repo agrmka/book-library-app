@@ -51,9 +51,8 @@ class HomeScreen extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'ग्रन्थालय',
-                            style: titleStyle(25, color: Colors.white, height: 1.2),
-                            semanticsLabel: 'Granthalaya',
+                            app.hindiUi ? 'ग्रन्थालय' : 'Granthalaya',
+                            style: titleStyle(app.hindiUi ? 25 : 24, color: Colors.white, height: 1.2),
                           ),
                         ),
                         OutlinedButton(
