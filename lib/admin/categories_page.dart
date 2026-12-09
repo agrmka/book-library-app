@@ -62,7 +62,7 @@ class CategoriesPage extends StatelessWidget {
                 final count = admin.books.where((b) => b.category == c).length;
                 return ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: categoryColors(c)[0],
+                    backgroundColor: coverColor(c),
                     child: Icon(categoryIcon(c), color: Colors.white, size: 20),
                   ),
                   title: Text(c),

@@ -6,6 +6,7 @@ import 'browse_screen.dart';
 import 'home_screen.dart';
 import 'my_books_screen.dart';
 import 'search_screen.dart';
+import 'welcome_screen.dart';
 
 /// Bottom navigation: Home, Browse, Search, My Books.
 class ReaderShell extends StatefulWidget {
@@ -33,6 +34,7 @@ class _ReaderShellState extends State<ReaderShell> {
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
     final s = app.s;
+    if (!app.languageChosen) return const WelcomeScreen();
     if (app.loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     return Scaffold(
       body: IndexedStack(

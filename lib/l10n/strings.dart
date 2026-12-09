@@ -8,18 +8,18 @@ class S {
 
   String get appName => _t('Granthalaya', 'ग्रन्थालय');
   String get home => _t('Home', 'मुख्य');
-  String get browse => _t('Browse', 'खोजें');
-  String get search => _t('Search', 'सर्च');
+  String get browse => _t('Browse', 'सूची');
+  String get search => _t('Search', 'खोज');
   String get myBooks => _t('My Books', 'मेरी पुस्तकें');
   String get settings => _t('Settings', 'सेटिंग्स');
   String get continueReading => _t('Continue reading', 'पढ़ना जारी रखें');
-  String get recentlyAdded => _t('Recently added', 'नई पुस्तकें');
-  String get categories => _t('Categories', 'श्रेणियाँ');
+  String get recentlyAdded => _t('New in the library', 'नई पुस्तकें');
+  String get categories => _t('Subjects', 'विषय');
   String get languages => _t('Languages', 'भाषाएँ');
   String get authors => _t('Authors', 'लेखक');
   String get allBooks => _t('All books', 'सभी पुस्तकें');
   String get seeAll => _t('See all', 'सभी देखें');
-  String get searchHint => _t('Title or author, in Hindi or English', 'शीर्षक या लेखक, हिंदी या अंग्रेज़ी में');
+  String get searchHint => _t('Search books or authors… gita / गीता', 'पुस्तक या लेखक खोजें… गीता / gita');
   String get noResults => _t('No books found', 'कोई पुस्तक नहीं मिली');
   String get read => _t('Read', 'पढ़ें');
   String get resume => _t('Continue', 'जारी रखें');
@@ -58,11 +58,16 @@ class S {
     'Could not open this book. Check your internet connection and try again.',
     'पुस्तक नहीं खुल सकी। इंटरनेट कनेक्शन जाँचकर फिर प्रयास करें।',
   );
-  String get noBooksYet => _t('Books are being added. Please check back soon.', 'पुस्तकें जोड़ी जा रही हैं। कृपया कुछ समय बाद देखें।');
+  String get noBooksYet =>
+      _t('Books are being added. Please check back soon.', 'पुस्तकें जोड़ी जा रही हैं। कृपया कुछ समय बाद देखें।');
   String get retry => _t('Try again', 'फिर प्रयास करें');
   String get goToPage => _t('Go to page', 'पृष्ठ पर जाएँ');
   String get filter => _t('Filter', 'फ़िल्टर');
   String get all => _t('All', 'सभी');
+  String get welcomeTagline => 'आयुर्वेद, वेदान्त और भारतीय ज्ञान की निःशुल्क पुस्तकें';
+  String get welcomeTaglineEn => 'Free books of Ayurveda, Vedanta and Indian wisdom';
+  String get chooseLanguage => 'Choose app language · ऐप की भाषा चुनें';
+  String get welcomeNote => 'No sign-up needed. You can change this later in Settings.';
   String nBooks(int n) => hi ? '$n पुस्तकें' : (n == 1 ? '1 book' : '$n books');
 
   String language_(String l) =>

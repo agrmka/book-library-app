@@ -7,8 +7,9 @@ import '../models/book.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
 
-/// A book cover. Uses the uploaded thumbnail if there is one, otherwise
-/// draws a cover from the title and category colours.
+/// A book cover. Shows the real cover image when there is one; otherwise
+/// draws a cloth-bound cover with a thin gold frame and the title in
+/// Devanagari (or English for English books).
 class BookCover extends StatelessWidget {
   const BookCover({super.key, required this.book, this.width = 110});
   final Book book;
@@ -17,96 +18,168 @@ class BookCover extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = width * 1.45;
-    final radius = BorderRadius.circular(width / 14);
+    final radius = BorderRadius.only(
+      topLeft: Radius.circular(width / 36),
+      bottomLeft: Radius.circular(width / 36),
+      topRight: Radius.circular(width / 16),
+      bottomRight: Radius.circular(width / 16),
+    );
     Widget drawn() {
-      final c = categoryColors(book.category);
-      final eng = book.language == 'English' || book.titleHi.isEmpty;
-      final title = eng ? book.titleEn : book.titleHi;
+      final small = width < 60;
       return Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: c, begin: Alignment.topLeft, end: Alignment.bottomRight),
-        ),
-        padding: EdgeInsets.all(width / 11),
-        child: Column(
-          children: [
-            Icon(categoryIcon(book.category), color: Colors.white70, size: width / 5),
-            const Spacer(),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: width / 8.5, height: 1.25),
-            ),
-            const Spacer(),
-            Container(height: 1, width: width / 3, color: Colors.white54),
-            SizedBox(height: width / 20),
-            Text(
-              !eng && book.authorHi.isNotEmpty ? book.authorHi : book.authorEn,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: Colors.white70, fontSize: width / 13),
-            ),
-          ],
+        color: coverColor(book.category),
+        padding: EdgeInsets.all(small ? 3 : width / 15),
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border.all(color: const Color(0xBFECCD82), width: small ? 0.6 : 1),
+          ),
+          padding: EdgeInsets.all(width / 16),
+          alignment: Alignment.center,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: Text(
+                  book.displayTitle(),
+                  textAlign: TextAlign.center,
+                  maxLines: small ? 3 : 5,
+                  overflow: TextOverflow.ellipsis,
+                  style: titleStyle(
+                    _coverTitleSize(book.displayTitle(), width),
+                    color: const Color(0xFFF7E9C6),
+                    height: 1.25,
+                  ),
+                ),
+              ),
+              if (!small && book.displayAuthor().isNotEmpty) ...[
+                SizedBox(height: width / 18),
+                Container(height: 0.8, width: width / 4, color: const Color(0x99ECCD82)),
+                SizedBox(height: width / 18),
+                Text(
+                  book.displayAuthor(),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: const Color(0xFFEAD6A4), fontSize: width / 12, height: 1.2),
+                ),
+              ],
+            ],
+          ),
         ),
       );
     }
 
-    return Container(
-      width: width,
-      height: h,
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6, offset: Offset(0, 3))],
-      ),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: book.coverUrl.isEmpty
-            ? drawn()
-            : book.coverUrl.startsWith('data:')
-            ? Image.memory(
-                base64Decode(book.coverUrl.split(',').last),
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => drawn(),
-              )
-            : Image.network(book.coverUrl, fit: BoxFit.cover, errorBuilder: (_, _, _) => drawn()),
+    Widget image;
+    if (book.coverUrl.isEmpty) {
+      image = drawn();
+    } else if (book.coverUrl.startsWith('data:')) {
+      image = Image.memory(
+        base64Decode(book.coverUrl.split(',').last),
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => drawn(),
+      );
+    } else {
+      image = Image.network(
+        book.coverUrl,
+        fit: BoxFit.cover,
+        // Small decode size keeps memory low on long shelves.
+        cacheWidth: (width * MediaQuery.devicePixelRatioOf(context)).round(),
+        errorBuilder: (_, _, _) => drawn(),
+        loadingBuilder: (_, child, progress) => progress == null ? child : drawn(),
+      );
+    }
+
+    return Semantics(
+      label: book.displayTitle(),
+      image: true,
+      excludeSemantics: true,
+      child: Container(
+        width: width,
+        height: h,
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          boxShadow: const [BoxShadow(color: Color(0x47402010), blurRadius: 8, offset: Offset(0, 3))],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              image,
+              // Spine shadow so every cover reads as a book.
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: width / 20,
+                child: const ColoredBox(color: Color(0x2E000000)),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Cover + title, for horizontal shelves.
+/// Title size for a drawn cover: smaller when one word is too wide, so a
+/// word like विवेकचूडामणि is never split across lines.
+double _coverTitleSize(String title, double width) {
+  final base = width / 7.2;
+  final inner = width * (1 - 2 / 15 - 2 / 16) - 2;
+  var widest = 0.0;
+  for (final w in title.split(RegExp(r'\s+'))) {
+    final tp = TextPainter(
+      text: TextSpan(text: w, style: titleStyle(base)),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    if (tp.width > widest) widest = tp.width;
+    tp.dispose();
+  }
+  return widest > inner ? base * inner / widest * 0.96 : base;
+}
+
+/// Cover with title and author under it, for shelves and grids.
 class BookCard extends StatelessWidget {
-  const BookCard({super.key, required this.book, required this.onTap, this.progress});
+  const BookCard({super.key, required this.book, required this.onTap, this.progress, this.width = 108});
   final Book book;
   final VoidCallback onTap;
   final double? progress;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
-    final hi = context.watch<AppState>().hindiUi;
+    final app = context.watch<AppState>();
+    final c = Theme.of(context).colorScheme;
     return SizedBox(
-      width: 116,
+      width: width,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Padding(
-          padding: const EdgeInsets.all(3),
+          padding: const EdgeInsets.all(2),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              BookCover(book: book),
+              BookCover(book: book, width: width - 4),
               if (progress != null) ...[
                 const SizedBox(height: 6),
                 LinearProgressIndicator(value: progress, minHeight: 3, borderRadius: BorderRadius.circular(2)),
               ],
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Text(
-                book.displayTitle(hi),
+                book.displayTitle(),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                style: titleStyle(14, color: c.onSurface),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                book.displayAuthor(app.hindiUi),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: c.onSurfaceVariant, height: 1.2),
               ),
             ],
           ),
@@ -128,7 +201,7 @@ class BookTile extends StatelessWidget {
     final app = context.watch<AppState>();
     final s = app.s;
     final t = Theme.of(context).textTheme;
-    final second = book.displayTitle(app.hindiUi) == book.titleHi ? book.titleEn : book.titleHi;
+    final second = book.secondaryTitle;
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -136,13 +209,13 @@ class BookTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            BookCover(book: book, width: 58),
+            BookCover(book: book, width: 60),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(book.displayTitle(app.hindiUi), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(book.displayTitle(), style: titleStyle(18, color: t.titleMedium?.color)),
                   if (second.isNotEmpty)
                     Text(second, style: t.bodySmall?.copyWith(color: t.bodySmall?.color?.withValues(alpha: 0.7))),
                   const SizedBox(height: 4),
@@ -190,7 +263,10 @@ class SectionHeader extends StatelessWidget {
     child: Row(
       children: [
         Expanded(
-          child: Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 20),
+          ),
         ),
         if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: Text(seeAllLabel ?? 'See all')),
       ],

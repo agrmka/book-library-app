@@ -144,3 +144,24 @@ bool matchesQuery(String haystack, String query) {
   final h = searchKey(haystack);
   return q.split(' ').every(h.contains);
 }
+
+/// Turn a file name into a readable title guess:
+/// "Charaka_samhita-vol-1.pdf" -> "Charaka Samhita Vol 1".
+String titleFromFileName(String fileName) {
+  var s = fileName.replaceAll(RegExp(r'\.pdf$', caseSensitive: false), '');
+  s = s.replaceAll(RegExp(r'[_\-.]+'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  if (RegExp(r'[\u0900-\u097F]').hasMatch(s)) return s;
+  return s
+      .split(' ')
+      .map((w) => w.isEmpty || w == w.toUpperCase() ? w : w[0].toUpperCase() + w.substring(1).toLowerCase())
+      .join(' ');
+}
+
+/// Devanagari title -> English letters, capitalised: "चरक संहिता" -> "Charak Sanhita".
+/// Rough, so the admin form asks the admin to check it.
+String romanTitle(String devanagari) =>
+    devanagariToRoman(devanagari)
+        .split(' ')
+        .map((w) => w.isEmpty ? w : w[0].toUpperCase() + w.substring(1))
+        .join(' ')
+        .trim();
