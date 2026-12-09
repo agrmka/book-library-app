@@ -19,6 +19,9 @@ class AppState extends ChangeNotifier {
   String? loadError;
 
   bool hindiUi = false;
+
+  /// False until the reader picks Hindi or English on first launch.
+  bool languageChosen = true;
   ThemeMode themeMode = ThemeMode.system;
 
   /// bookId -> last page read (1-based)
@@ -37,6 +40,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     final p = await SharedPreferences.getInstance();
     hindiUi = p.getBool('ui.hindi') ?? false;
+    languageChosen = p.containsKey('ui.hindi');
     themeMode = ThemeMode.values.byName(p.getString('ui.theme') ?? 'system');
     final prog = p.getString('reader.progress');
     if (prog != null) {
@@ -104,6 +108,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> setHindi(bool v) async {
     hindiUi = v;
+    languageChosen = true;
     notifyListeners();
     (await SharedPreferences.getInstance()).setBool('ui.hindi', v);
   }

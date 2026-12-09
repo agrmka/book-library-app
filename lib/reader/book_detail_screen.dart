@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
 import '../widgets/book_widgets.dart';
+import '../widgets/theme.dart';
 import 'book_list_screen.dart';
 import 'reader_screen.dart';
 
@@ -22,6 +23,7 @@ class BookDetailScreen extends StatelessWidget {
       );
     }
     final t = Theme.of(context).textTheme;
+    final c = Theme.of(context).colorScheme;
     final last = app.lastPage[book.id];
     final marks = app.bookmarks.where((b) => b.bookId == book.id).toList()..sort((a, b) => a.page.compareTo(b.page));
     void read([int? page]) => Navigator.of(context).push(
@@ -35,53 +37,59 @@ class BookDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
         children: [
-          Center(child: BookCover(book: book, width: 150)),
+          Center(child: BookCover(book: book, width: 140)),
           const SizedBox(height: 20),
-          if (book.titleHi.isNotEmpty)
-            Text(
-              book.titleHi,
-              textAlign: TextAlign.center,
-              style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
           Text(
-            book.titleEn,
+            book.displayTitle(),
             textAlign: TextAlign.center,
-            style: book.titleHi.isEmpty ? t.headlineSmall?.copyWith(fontWeight: FontWeight.w700) : t.titleMedium,
+            style: titleStyle(26, color: c.onSurface),
           ),
-          const SizedBox(height: 6),
-          InkWell(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) =>
-                    BookListScreen(title: book.displayAuthor(app.hindiUi), filter: (b) => b.authorEn == book.authorEn),
+          if (book.secondaryTitle.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                book.secondaryTitle,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15, color: c.onSurfaceVariant),
               ),
             ),
-            child: Text(
-              book.displayAuthor(app.hindiUi),
-              textAlign: TextAlign.center,
-              style: t.titleMedium?.copyWith(color: Theme.of(context).colorScheme.primary),
+          const SizedBox(height: 6),
+          Center(
+            child: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => BookListScreen(
+                    title: book.displayAuthor(app.hindiUi),
+                    filter: (b) => b.authorEn == book.authorEn,
+                  ),
+                ),
+              ),
+              child: Text(
+                '${book.displayAuthor(app.hindiUi)}  ›',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.secondary),
+              ),
             ),
           ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 14)),
-            icon: Icon(last == null ? Icons.menu_book : Icons.play_arrow),
-            label: Text(last == null ? s.read : '${s.resume} · ${s.page} $last'),
-            onPressed: read,
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
           Card(
+            margin: EdgeInsets.zero,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Column(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Row(
                 children: [
-                  _row(context, s.language, s.language_(book.language)),
-                  _row(context, s.category, s.category_(book.category)),
-                  if (book.pages > 0) _row(context, s.pagesLabel, '${book.pages}'),
-                  if (book.year > 0) _row(context, s.year, '${book.year}'),
+                  _fact(context, s.language, s.language_(book.language)),
+                  _fact(context, s.category, s.category_(book.category)),
+                  if (book.pages > 0) _fact(context, s.pagesLabel, '${book.pages}'),
+                  if (book.year > 0) _fact(context, s.year, '${book.year}'),
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            icon: Icon(last == null ? Icons.menu_book : Icons.play_arrow),
+            label: Text(last == null ? s.read : '${s.resume} · ${s.page} $last'),
+            onPressed: read,
           ),
           if (book.tags.isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -120,14 +128,17 @@ class BookDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _row(BuildContext context, String k, String v) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-    child: Row(
+  Widget _fact(BuildContext context, String k, String v) => Expanded(
+    child: Column(
       children: [
-        Expanded(
-          child: Text(k, style: TextStyle(color: Theme.of(context).hintColor)),
+        Text(k, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 2),
+        Text(
+          v,
+          textAlign: TextAlign.center,
+          maxLines: 2,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.2),
         ),
-        Text(v, style: const TextStyle(fontWeight: FontWeight.w600)),
       ],
     ),
   );

@@ -60,7 +60,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final s = app.s;
     final book = app.bookById(widget.bookId);
     if (book == null) {
-      return Scaffold(appBar: AppBar(), body: Center(child: Text(s.noResults)));
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(s.noResults)),
+      );
     }
 
     final params = PdfViewerParams(

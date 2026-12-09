@@ -48,10 +48,16 @@ class Book {
     required this.addedAt,
   });
 
-  /// Title to show: Devanagari if present, else English.
-  String displayTitle(bool hindiUi) => (titleHi.isNotEmpty && (hindiUi || language != 'English')) ? titleHi : titleEn;
+  /// Main title: Devanagari when the book has one, otherwise English.
+  /// (Agreed design: Devanagari first, with a small English line under it.)
+  String displayTitle([bool hindiUi = false]) => titleHi.isNotEmpty ? titleHi : titleEn;
 
-  String displayAuthor(bool hindiUi) => (authorHi.isNotEmpty && hindiUi) ? authorHi : authorEn;
+  /// The small second line under the title, or '' when there is none.
+  String get secondaryTitle => titleHi.isNotEmpty && titleEn.isNotEmpty && titleEn != titleHi ? titleEn : '';
+
+  /// Author in the same script as the main title where we have it.
+  String displayAuthor([bool hindiUi = false]) =>
+      (authorHi.isNotEmpty && (hindiUi || titleHi.isNotEmpty)) ? authorHi : authorEn;
 
   Book copyWith({
     String? titleEn,

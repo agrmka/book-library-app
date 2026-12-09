@@ -39,7 +39,7 @@ class BrowseScreen extends StatelessWidget {
                 for (final c in app.categories)
                   ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: categoryColors(c)[0],
+                      backgroundColor: coverColor(c),
                       child: Icon(categoryIcon(c), color: Colors.white, size: 20),
                     ),
                     title: Text(s.category_(c)),

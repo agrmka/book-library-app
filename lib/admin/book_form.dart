@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../data/sample_books.dart';
 import '../models/book.dart';
+import '../util/search.dart';
 import '../widgets/book_widgets.dart';
 import 'admin_state.dart';
 
@@ -32,9 +33,9 @@ class _BookFormScreenState extends State<BookFormScreen> {
     text: widget.book == null || widget.book!.fileUrl == sampleFile ? '' : widget.book!.fileUrl,
   );
   final _tagInput = TextEditingController();
-  late String _language = widget.book?.language ?? 'Hindi';
-  late String? _category = widget.book?.category ??
-      (context.read<AdminState>().categories.contains('Others') ? 'Others' : null);
+  late String? _language = widget.book?.language;
+  late String? _category =
+      widget.book?.category ?? (context.read<AdminState>().categories.contains('Others') ? 'Others' : null);
   late List<String> _tags = List.of(widget.book?.tags ?? const []);
   late String _coverUrl = widget.book?.coverUrl ?? '';
   late int _pages = widget.book?.pages ?? 0;
@@ -46,13 +47,23 @@ class _BookFormScreenState extends State<BookFormScreen> {
   String? _pickError;
   bool _reading = false;
 
+  /// Page images from the start of the PDF, to choose the cover from.
+  List<Uint8List> _pageThumbs = [];
+  int _coverPage = -1;
+
+  /// True while the English title/author were filled in for the admin
+  /// (from the file name or the Devanagari), so we can say "please check".
+  bool _titleFromFile = false;
+  bool _titleEnAuto = false;
+  bool _authorEnAuto = false;
+
   Book _preview() => Book(
     id: widget.book?.id ?? 'preview',
     titleEn: _titleEn.text.isEmpty ? 'Title' : _titleEn.text,
     titleHi: _titleHi.text,
     authorEn: _authorEn.text.isEmpty ? 'Author' : _authorEn.text,
     authorHi: _authorHi.text,
-    language: _language,
+    language: _language ?? 'Hindi',
     category: _category ?? 'Other',
     tags: _tags,
     description: _desc.text,
@@ -79,30 +90,47 @@ class _BookFormScreenState extends State<BookFormScreen> {
       await pdfrxFlutterInitialize();
       final doc = await PdfDocument.openData(bytes, sourceName: f.name);
       try {
-        final page = doc.pages.first;
-        const w = 300;
-        final h = (w * page.height / page.width).round();
-        final img = await page.render(
-          fullWidth: w.toDouble(),
-          fullHeight: h.toDouble(),
-          width: w,
-          height: h,
-          backgroundColor: 0xffffffff,
-        );
-        if (img != null) {
+        // Render the first pages small, so the admin can pick the real cover
+        // (scans often start with a blank or library-stamp page).
+        final thumbs = <Uint8List>[];
+        final inks = <double>[];
+        for (final page in doc.pages.take(6)) {
+          const w = 300;
+          final h = (w * page.height / page.width).round();
+          final img = await page.render(
+            fullWidth: w.toDouble(),
+            fullHeight: h.toDouble(),
+            width: w,
+            height: h,
+            backgroundColor: 0xffffffff,
+          );
+          if (img == null) continue;
+          inks.add(_inkAmount(img.pixels));
           final uiImage = await img.createImage();
           final png = await uiImage.toByteData(format: ui.ImageByteFormat.png);
           img.dispose();
           uiImage.dispose();
-          if (png != null) {
-            _coverPng = png.buffer.asUint8List();
-            _coverUrl = 'data:image/png;base64,${base64Encode(_coverPng!)}';
-          }
+          if (png != null) thumbs.add(png.buffer.asUint8List());
         }
+        _pageThumbs = thumbs;
+        // Suggest the first page that is not (nearly) blank.
+        var pick = inks.indexWhere((v) => v > 0.02);
+        if (pick < 0) pick = 0;
+        if (thumbs.isNotEmpty) _chooseCover(pick.clamp(0, thumbs.length - 1));
         _pages = doc.pages.length;
         _pickedBytes = bytes;
         _pickedName = '${f.name}  (${(bytes.length / 1048576).toStringAsFixed(1)} MB, ${doc.pages.length} pages)';
-        if (_titleEn.text.isEmpty) _titleEn.text = f.name.replaceAll(RegExp(r'\.pdf$', caseSensitive: false), '');
+        if (_titleEn.text.isEmpty && _titleHi.text.isEmpty) {
+          final guess = titleFromFileName(f.name);
+          if (RegExp(r'[\u0900-\u097F]').hasMatch(guess)) {
+            _titleHi.text = guess;
+            _titleEn.text = romanTitle(guess);
+            _titleEnAuto = true;
+          } else {
+            _titleEn.text = guess;
+          }
+          _titleFromFile = true;
+        }
       } finally {
         await doc.dispose();
       }
@@ -110,6 +138,32 @@ class _BookFormScreenState extends State<BookFormScreen> {
       _pickError = 'Could not read this PDF: $e';
     } finally {
       if (mounted) setState(() => _reading = false);
+    }
+  }
+
+  void _chooseCover(int i) {
+    _coverPage = i;
+    _coverPng = _pageThumbs[i];
+    _coverUrl = 'data:image/png;base64,${base64Encode(_coverPng!)}';
+  }
+
+  /// Share of dark pixels in an RGBA/BGRA buffer (0 = blank page).
+  static double _inkAmount(Uint8List px) {
+    var dark = 0, n = 0;
+    for (var i = 0; i + 2 < px.length; i += 16) {
+      final lum = (px[i] + px[i + 1] + px[i + 2]) / 3;
+      if (lum < 160) dark++;
+      n++;
+    }
+    return n == 0 ? 0 : dark / n;
+  }
+
+  /// When the Devanagari title or author is typed, fill the English-letter
+  /// version too (only if the admin has not typed one themselves).
+  void _syncRoman(TextEditingController hi, TextEditingController en, bool auto, void Function(bool) setAuto) {
+    if (en.text.isEmpty || auto) {
+      en.text = romanTitle(hi.text);
+      setAuto(en.text.isNotEmpty);
     }
   }
 
@@ -208,15 +262,30 @@ class _BookFormScreenState extends State<BookFormScreen> {
               Expanded(
                 child: TextFormField(
                   controller: _titleEn,
-                  decoration: dec('Title (English letters) *', hint: 'Charaka Samhita'),
+                  decoration: dec(
+                    'Title (English letters) *',
+                    hint: 'Charaka Samhita',
+                    helper: _titleFromFile
+                        ? 'Taken from the file name: please check'
+                        : _titleEnAuto
+                        ? 'Filled from the Devanagari: check the spelling'
+                        : null,
+                  ),
                   validator: req,
+                  onChanged: (_) => setState(() {
+                    _titleEnAuto = false;
+                    _titleFromFile = false;
+                  }),
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: TextFormField(
                   controller: _titleHi,
-                  decoration: dec('Title (देवनागरी)', hint: 'चरक संहिता'),
+                  style: const TextStyle(fontFamily: 'TiroDevanagari', fontSize: 18),
+                  decoration: dec('Title (देवनागरी)', hint: 'चरक संहिता', helper: 'Shown first in the app'),
+                  onChanged: (_) =>
+                      setState(() => _syncRoman(_titleHi, _titleEn, _titleEnAuto, (v) => _titleEnAuto = v)),
                 ),
               ),
             ],
@@ -238,16 +307,28 @@ class _BookFormScreenState extends State<BookFormScreen> {
                     return TextFormField(
                       controller: ctrl,
                       focusNode: focus,
-                      decoration: dec('Author (English letters) *'),
+                      decoration: dec(
+                        'Author (English letters) *',
+                        helper: _authorEnAuto ? 'Filled from the Devanagari: check the spelling' : null,
+                      ),
                       validator: req,
-                      onChanged: (v) => _authorEn.text = v,
+                      onChanged: (v) {
+                        _authorEn.text = v;
+                        _authorEnAuto = false;
+                      },
                     );
                   },
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: TextFormField(controller: _authorHi, decoration: dec('Author (देवनागरी)')),
+                child: TextFormField(
+                  controller: _authorHi,
+                  style: const TextStyle(fontFamily: 'TiroDevanagari', fontSize: 17),
+                  decoration: dec('Author (देवनागरी)'),
+                  onChanged: (_) =>
+                      setState(() => _syncRoman(_authorHi, _authorEn, _authorEnAuto, (v) => _authorEnAuto = v)),
+                ),
               ),
             ],
           ),
@@ -257,11 +338,12 @@ class _BookFormScreenState extends State<BookFormScreen> {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   initialValue: _language,
-                  decoration: dec('Language *'),
+                  decoration: dec('Language *', hint: 'Choose'),
                   items: [
-                    for (final l in {...defaultLanguages, _language}) DropdownMenuItem(value: l, child: Text(l)),
+                    for (final l in {...defaultLanguages, ?_language}) DropdownMenuItem(value: l, child: Text(l)),
                   ],
-                  onChanged: (v) => setState(() => _language = v!),
+                  validator: (v) => v == null ? 'Required' : null,
+                  onChanged: (v) => setState(() => _language = v),
                 ),
               ),
               const SizedBox(width: 12),
@@ -358,11 +440,46 @@ class _BookFormScreenState extends State<BookFormScreen> {
             children: [
               BookCover(book: _preview(), width: 170),
               const SizedBox(height: 8),
+              if (_pageThumbs.length > 1) ...[
+                const SizedBox(height: 8),
+                const Text('Cover: pick a page', style: TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: 190,
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (var i = 0; i < _pageThumbs.length; i++)
+                        Tooltip(
+                          message: 'Use page ${i + 1} as the cover',
+                          child: InkWell(
+                            onTap: () => setState(() => _chooseCover(i)),
+                            child: Container(
+                              width: 56,
+                              height: 78,
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: i == _coverPage
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context).colorScheme.outlineVariant,
+                                  width: i == _coverPage ? 3 : 1,
+                                ),
+                              ),
+                              child: Image.memory(_pageThumbs[i], fit: BoxFit.cover),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               if (_coverUrl.isNotEmpty)
                 TextButton(
                   onPressed: () => setState(() {
                     _coverUrl = '';
                     _coverPng = null;
+                    _coverPage = -1;
                   }),
                   child: const Text('Use drawn cover instead'),
                 ),
