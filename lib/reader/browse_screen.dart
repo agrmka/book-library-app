@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../state/app_state.dart';
 import '../widgets/theme.dart';
 import 'book_list_screen.dart';
+import 'subject_screen.dart';
 
 /// Browse by category, language, or author.
 class BrowseScreen extends StatelessWidget {
@@ -36,16 +37,31 @@ class BrowseScreen extends StatelessWidget {
           children: [
             ListView(
               children: [
-                for (final c in app.categories)
+                for (final x in app.visibleChildren(null))
                   ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: coverColor(c),
-                      child: Icon(categoryIcon(c), color: Colors.white, size: 20),
+                      backgroundColor: coverColor(x.nameEn),
+                      child: Icon(categoryIcon(x.nameEn), color: Colors.white, size: 20),
                     ),
-                    title: Text(s.category_(c)),
-                    subtitle: Text(s.nBooks(app.books.where((b) => b.category == c).length)),
+                    title: Text(x.name(app.hindiUi)),
+                    subtitle: Text(
+                      [
+                        s.nBooks(app.tree.booksFor(x, app.books).length),
+                        ...app.visibleChildren(x.id).map((k) => k.name(app.hindiUi)),
+                      ].join('  ·  '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => push(s.category_(c), (b) => b.category == c, langFilter: true),
+                    onTap: () => openSubject(context, x),
+                  ),
+                if (app.otherBooks.isNotEmpty)
+                  ListTile(
+                    leading: const CircleAvatar(child: Icon(Icons.more_horiz, size: 20)),
+                    title: Text(s.otherBooks),
+                    subtitle: Text(s.nBooks(app.otherBooks.length)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => openSubject(context, null),
                   ),
               ],
             ),

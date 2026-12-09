@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/book.dart';
+import '../models/subject.dart';
 import 'book_repository.dart';
 
 /// The real online library: catalogue in Supabase, files in Cloudflare R2.
@@ -75,6 +76,37 @@ class SupabaseBookRepository implements BookRepository {
   @override
   Future<void> deleteCategory(String name) async {
     await _db.from('categories').delete().eq('name', name);
+  }
+
+  @override
+  Future<List<Subject>?> fetchSubjects() async {
+    try {
+      final rows = await _db.from('subjects').select().order('sort');
+      subjectsTableMissing = false;
+      return rows.map(Subject.fromJson).toList();
+    } on PostgrestException catch (e) {
+      // supabase/004_subject_tree.sql not run yet.
+      if (e.code == '42P01' || e.code == 'PGRST205' || e.message.contains('subjects')) {
+        subjectsTableMissing = true;
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  /// True when the database does not have the subject tree yet.
+  static bool subjectsTableMissing = false;
+
+  @override
+  Future<void> saveSubjects(List<Subject> subjects) async {
+    if (subjects.isEmpty) return;
+    await _db.from('subjects').upsert(subjects.map((s) => s.toJson()).toList());
+  }
+
+  @override
+  Future<void> deleteSubjects(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await _db.from('subjects').delete().inFilter('id', ids);
   }
 
   @override

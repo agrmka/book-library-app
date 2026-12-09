@@ -78,7 +78,7 @@ class BookDetailScreen extends StatelessWidget {
               child: Row(
                 children: [
                   _fact(context, s.language, s.language_(book.language)),
-                  _fact(context, s.category, s.category_(book.category)),
+                  _fact(context, s.subject, app.subjectLabel(book)),
                   if (book.pages > 0) _fact(context, s.pagesLabel, '${book.pages}'),
                   if (book.year > 0) _fact(context, s.year, '${book.year}'),
                 ],

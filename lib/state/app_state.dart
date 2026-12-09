@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/book_repository.dart';
 import '../l10n/strings.dart';
 import '../models/book.dart';
+import '../models/subject.dart';
 
 /// Reader-side state: catalogue, settings, reading progress, bookmarks.
 /// Progress and bookmarks are stored only on the reader's own phone.
@@ -15,6 +16,7 @@ class AppState extends ChangeNotifier {
 
   List<Book> _books = [];
   List<String> categories = [];
+  SubjectTree tree = SubjectTree(const []);
   bool loading = true;
   String? loadError;
 
@@ -62,13 +64,27 @@ class AppState extends ChangeNotifier {
   Future<void> refresh() async {
     try {
       _books = await repo.fetchBooks();
-      categories = await repo.fetchCategories();
+      final subjects = await repo.fetchSubjects();
+      if (subjects == null) categories = await repo.fetchCategories();
+      tree = subjects != null ? SubjectTree(subjects) : SubjectTree.fromCategories(categories);
       loadError = null;
     } catch (e) {
       loadError = e.toString();
     }
     loading = false;
     notifyListeners();
+  }
+
+  /// Subjects with at least one live book, in admin order.
+  List<Subject> visibleChildren(String? parentId) =>
+      tree.childrenOf(parentId).where((x) => tree.booksFor(x, books).isNotEmpty).toList();
+
+  List<Book> get otherBooks => tree.otherBooks(books);
+
+  /// The subject shown for a book on its card: its first top-level subject.
+  String subjectLabel(Book b) {
+    final tops = tree.topLevelFor(b);
+    return tops.isEmpty ? s.otherBooks : tops.first.name(hindiUi);
   }
 
   Book? bookById(String id) {

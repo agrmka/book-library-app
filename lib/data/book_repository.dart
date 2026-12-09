@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/book.dart';
+import '../models/subject.dart';
 import 'sample_books.dart';
 
 /// Where the catalogue comes from.
@@ -24,6 +25,14 @@ abstract class BookRepository {
   /// an existing author merges the two.
   Future<void> renameAuthor(String fromEn, String toEn, String toHi);
 
+  /// The subject tree, or null when the database has no subjects table yet
+  /// (then the app builds a flat tree from the old categories).
+  Future<List<Subject>?> fetchSubjects();
+  Future<void> saveSubjects(List<Subject> subjects);
+
+  /// Removes the subject and all its branches.
+  Future<void> deleteSubjects(List<String> ids);
+
   /// Only the sample library can be reset.
   bool get canReset;
   Future<void> resetToSamples();
@@ -43,6 +52,7 @@ String newId() {
 class LocalBookRepository implements BookRepository {
   static const _booksKey = 'catalogue.books.v1';
   static const _catsKey = 'catalogue.categories.v1';
+  static const _subjectsKey = 'catalogue.subjects.v1';
 
   Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
@@ -115,6 +125,36 @@ class LocalBookRepository implements BookRepository {
   }
 
   @override
+  Future<List<Subject>?> fetchSubjects() async {
+    final raw = (await _prefs).getString(_subjectsKey);
+    if (raw == null) return defaultSubjects;
+    return (jsonDecode(raw) as List).map((e) => Subject.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<void> _writeSubjects(List<Subject> all) async =>
+      (await _prefs).setString(_subjectsKey, jsonEncode(all.map((s) => s.toJson()).toList()));
+
+  @override
+  Future<void> saveSubjects(List<Subject> subjects) async {
+    final all = (await fetchSubjects())!;
+    for (final s in subjects) {
+      final i = all.indexWhere((x) => x.id == s.id);
+      if (i >= 0) {
+        all[i] = s;
+      } else {
+        all.add(s);
+      }
+    }
+    await _writeSubjects(all);
+  }
+
+  @override
+  Future<void> deleteSubjects(List<String> ids) async {
+    final all = (await fetchSubjects())!..removeWhere((s) => ids.contains(s.id));
+    await _writeSubjects(all);
+  }
+
+  @override
   bool get canReset => true;
 
   @override
@@ -122,5 +162,6 @@ class LocalBookRepository implements BookRepository {
     final p = await _prefs;
     await p.remove(_booksKey);
     await p.remove(_catsKey);
+    await p.remove(_subjectsKey);
   }
 }

@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../data/sample_books.dart';
 import '../models/book.dart';
+import '../models/subject.dart';
 import '../util/search.dart';
 import '../widgets/book_widgets.dart';
 import 'admin_state.dart';
@@ -34,8 +35,9 @@ class _BookFormScreenState extends State<BookFormScreen> {
   );
   final _tagInput = TextEditingController();
   late String? _language = widget.book?.language;
-  late String? _category =
-      widget.book?.category ?? (context.read<AdminState>().categories.contains('Others') ? 'Others' : null);
+
+  /// Only used while the database has no subject tree yet (old categories).
+  late String? _category = widget.book?.category;
   late List<String> _tags = List.of(widget.book?.tags ?? const []);
   late String _coverUrl = widget.book?.coverUrl ?? '';
   late int _pages = widget.book?.pages ?? 0;
@@ -64,7 +66,7 @@ class _BookFormScreenState extends State<BookFormScreen> {
     authorEn: _authorEn.text.isEmpty ? 'Author' : _authorEn.text,
     authorHi: _authorHi.text,
     language: _language ?? 'Hindi',
-    category: _category ?? 'Other',
+    category: _categoryNow(),
     tags: _tags,
     description: _desc.text,
     fileUrl: _fileUrl.text.trim().isEmpty ? sampleFile : _fileUrl.text.trim(),
@@ -167,6 +169,34 @@ class _BookFormScreenState extends State<BookFormScreen> {
       setAuto(en.text.isNotEmpty);
     }
   }
+
+  /// The old single "category" column: in the new tree it simply follows
+  /// the book's first top-level subject (used for the cover colour).
+  String _categoryNow() {
+    final admin = context.read<AdminState>();
+    if (admin.treeIsLegacy) return _category ?? '';
+    final probe = Book(
+      id: '',
+      titleEn: '',
+      authorEn: '',
+      language: '',
+      category: '',
+      tags: _tags,
+      fileUrl: '',
+      addedAt: DateTime(2026),
+    );
+    return admin.categoryFor(probe);
+  }
+
+  bool _inSubject(Subject x) => x.tags.any((t) => _tags.any((b) => tagKey(b) == tagKey(t)));
+
+  void _toggleSubject(Subject x) => setState(() {
+    if (_inSubject(x)) {
+      _tags = _tags.where((b) => !x.tags.any((t) => tagKey(t) == tagKey(b))).toList();
+    } else {
+      _tags = [..._tags, x.tags.isNotEmpty ? x.tags.first : x.nameEn];
+    }
+  });
 
   void _addTag(String t) {
     t = t.trim();
@@ -347,16 +377,18 @@ class _BookFormScreenState extends State<BookFormScreen> {
                   onChanged: (v) => setState(() => _language = v),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DropdownButtonFormField<String>(
-                  initialValue: admin.categories.contains(_category) ? _category : null,
-                  decoration: dec('Main category *'),
-                  items: [for (final c in admin.categories) DropdownMenuItem(value: c, child: Text(c))],
-                  validator: (v) => v == null ? 'Required' : null,
-                  onChanged: (v) => setState(() => _category = v),
+              if (admin.treeIsLegacy) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    initialValue: admin.categories.contains(_category) ? _category : null,
+                    decoration: dec('Main category *'),
+                    items: [for (final c in admin.categories) DropdownMenuItem(value: c, child: Text(c))],
+                    validator: (v) => v == null ? 'Required' : null,
+                    onChanged: (v) => setState(() => _category = v),
+                  ),
                 ),
-              ),
+              ],
               const SizedBox(width: 12),
               SizedBox(
                 width: 110,
@@ -364,6 +396,37 @@ class _BookFormScreenState extends State<BookFormScreen> {
               ),
             ],
           ),
+          if (!admin.treeIsLegacy) ...[
+            const SizedBox(height: 16),
+            Text('Subjects', style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 2),
+            Text(
+              'Tick where this book belongs. This adds the subject\'s tag below; a book can be in several.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 6),
+            for (final top in admin.tree.topLevel)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (final x in admin.tree.withDescendants(top))
+                      FilterChip(
+                        label: Text(
+                          x.parentId == null ? x.nameEn : '› ${x.nameEn}',
+                          style: TextStyle(fontSize: 13, fontWeight: x.parentId == null ? FontWeight.w600 : null),
+                        ),
+                        selected: _inSubject(x),
+                        onSelected: (_) => _toggleSubject(x),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
+                ),
+              ),
+          ],
           const SizedBox(height: 16),
           Text('Tags (English)', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 6),
