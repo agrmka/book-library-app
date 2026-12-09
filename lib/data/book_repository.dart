@@ -20,6 +20,10 @@ abstract class BookRepository {
   Future<void> renameCategory(String from, String to);
   Future<void> deleteCategory(String name);
 
+  /// Change an author's spelling on every one of their books. Renaming to
+  /// an existing author merges the two.
+  Future<void> renameAuthor(String fromEn, String toEn, String toHi);
+
   /// Only the sample library can be reset.
   bool get canReset;
   Future<void> resetToSamples();
@@ -102,6 +106,12 @@ class LocalBookRepository implements BookRepository {
   Future<void> deleteCategory(String name) async {
     final c = await fetchCategories();
     await _saveCats(c.where((x) => x != name).toList());
+  }
+
+  @override
+  Future<void> renameAuthor(String fromEn, String toEn, String toHi) async {
+    final books = await fetchBooks();
+    await _writeAll([for (final b in books) b.authorEn == fromEn ? b.copyWith(authorEn: toEn, authorHi: toHi) : b]);
   }
 
   @override

@@ -135,6 +135,40 @@ class AdminState extends ChangeNotifier {
 
   Future<void> setHidden(Book b, bool hidden) => saveBook(b.copyWith(hidden: hidden));
 
+  /// Save several changed books, then reload once.
+  Future<void> saveMany(Iterable<Book> changed) async {
+    for (final b in changed) {
+      await repo.saveBook(b);
+    }
+    await refresh();
+  }
+
+  Future<void> deleteMany(Iterable<String> ids) async {
+    for (final id in ids) {
+      await repo.deleteBook(id);
+    }
+    await refresh();
+  }
+
+  /// Authors with their Devanagari spelling and number of books.
+  List<({String en, String hi, int count})> get authorList {
+    final m = <String, ({String en, String hi, int count})>{};
+    for (final b in books) {
+      final cur = m[b.authorEn];
+      m[b.authorEn] = (
+        en: b.authorEn,
+        hi: (cur?.hi.isNotEmpty ?? false) ? cur!.hi : b.authorHi,
+        count: (cur?.count ?? 0) + 1,
+      );
+    }
+    return m.values.toList()..sort((a, b) => a.en.toLowerCase().compareTo(b.en.toLowerCase()));
+  }
+
+  Future<void> renameAuthor(String fromEn, String toEn, String toHi) async {
+    await repo.renameAuthor(fromEn, toEn.trim(), toHi.trim());
+    await refresh();
+  }
+
   String newBookId() => newId();
 
   /// Online mode: upload a book PDF ('book') or cover PNG ('cover') to R2.

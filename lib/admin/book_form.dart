@@ -39,7 +39,7 @@ class _BookFormScreenState extends State<BookFormScreen> {
   late List<String> _tags = List.of(widget.book?.tags ?? const []);
   late String _coverUrl = widget.book?.coverUrl ?? '';
   late int _pages = widget.book?.pages ?? 0;
-  late bool _hidden = widget.book?.hidden ?? false;
+  late BookStatus _bookStatus = widget.book?.status ?? BookStatus.live;
   String? _pickedName;
   Uint8List? _pickedBytes;
   Uint8List? _coverPng;
@@ -71,7 +71,8 @@ class _BookFormScreenState extends State<BookFormScreen> {
     coverUrl: _coverUrl,
     pages: _pages,
     year: int.tryParse(_year.text) ?? 0,
-    hidden: _hidden,
+    hidden: _bookStatus != BookStatus.live,
+    draft: _bookStatus == BookStatus.draft,
     addedAt: widget.book?.addedAt ?? DateTime.now(),
   );
 
@@ -404,13 +405,23 @@ class _BookFormScreenState extends State<BookFormScreen> {
           const SizedBox(height: 16),
           TextFormField(controller: _desc, decoration: dec('Short description'), maxLines: 3),
           const SizedBox(height: 8),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Hidden from readers'),
-            subtitle: const Text('Keep it in the library but don’t show it in the app yet.'),
-            value: _hidden,
-            onChanged: (v) => setState(() => _hidden = v),
+          Text('Status', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          SegmentedButton<BookStatus>(
+            segments: const [
+              ButtonSegment(value: BookStatus.draft, label: Text('Draft'), icon: Icon(Icons.edit_note)),
+              ButtonSegment(value: BookStatus.live, label: Text('Live'), icon: Icon(Icons.public)),
+              ButtonSegment(value: BookStatus.hidden, label: Text('Hidden'), icon: Icon(Icons.visibility_off_outlined)),
+            ],
+            selected: {_bookStatus},
+            onSelectionChanged: (v) => setState(() => _bookStatus = v.first),
           ),
+          const SizedBox(height: 4),
+          Text(switch (_bookStatus) {
+            BookStatus.live => 'Readers can see this book.',
+            BookStatus.draft => 'Still being prepared. Readers cannot see it yet.',
+            BookStatus.hidden => 'Kept in the library but taken out of the app for now.',
+          }, style: Theme.of(context).textTheme.bodySmall),
         ],
       ),
     );

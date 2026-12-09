@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'admin_state.dart';
+import 'authors_page.dart';
 import 'books_page.dart';
 import 'categories_page.dart';
 import 'login_screen.dart';
@@ -23,8 +24,9 @@ class _AdminShellState extends State<AdminShell> {
     if (admin.user == null) return const AdminLoginScreen();
 
     final pages = <(IconData, String, Widget)>[
-      (Icons.library_books_outlined, 'Books', const BooksPage()),
-      if (admin.isSuperAdmin) (Icons.category_outlined, 'Categories', const CategoriesPage()),
+      (Icons.library_books_outlined, 'Library', const BooksPage()),
+      (Icons.person_outline, 'Authors', const AuthorsPage()),
+      if (admin.isSuperAdmin) (Icons.category_outlined, 'Subjects', const CategoriesPage()),
       if (admin.isSuperAdmin) (Icons.group_outlined, 'Team', const TeamPage()),
     ];
     final i = _i.clamp(0, pages.length - 1);
