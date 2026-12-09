@@ -81,3 +81,7 @@ insert into public.categories (name, sort) values
   ('Vedas & Upanishads', 1), ('Bhagavad Gita', 2), ('Yoga', 3), ('Ayurveda', 4),
   ('Epics & Puranas', 5), ('Bhakti & Stotras', 6), ('Vedanta', 7)
 on conflict (name) do nothing;
+
+-- Helper functions (Edge Functions) use the service role.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;

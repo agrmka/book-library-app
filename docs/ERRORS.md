@@ -12,6 +12,7 @@ Every problem found while building, what caused it, and the fix.
 | 6 | 2026-12-08 | Search | "tulsidas" did not find तुलसीदास | Devanagari spelling keeps a short "a" ("tulasidas") that Hindi speakers drop | Search ignores the short "a" vowel on both sides |
 | 7 | 2026-12-08 | Setup (R2) | Card refused when activating Cloudflare R2 | Unknown yet; often Indian cards block international/online or recurring payments | Pending: enable international + online use in bank app, try a Visa/Mastercard credit card or PayPal; fallback Supabase Storage (1 GB) |
 | 8 | 2026-12-09 | Phone | New app version would not install over the old one | Each GitHub build signed the app with a new random key; Android refuses updates signed by a different key | Fixed signing key stored as GitHub secrets; build number now goes up each build. One last uninstall needed after the switch |
+| 9 | 2026-12-09 | Admin upload | Save failed: 403 "Not an admin" although Manish is super-admin | Project was created with automatic API grants off; the upload helper (service role) had no permission to read the admin list | Run supabase/002_service_role_grants.sql |
 
 ## Device checks
 
