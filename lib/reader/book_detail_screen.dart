@@ -91,6 +91,11 @@ class BookDetailScreen extends StatelessWidget {
             label: Text(last == null ? s.read : '${s.resume} · ${s.page} $last'),
             onPressed: read,
           ),
+          if (book.translator.isNotEmpty || book.source.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            if (book.translator.isNotEmpty) Text('${s.translator}: ${book.translator}', style: t.bodySmall),
+            if (book.source.isNotEmpty) Text('${s.source}: ${book.source}', style: t.bodySmall),
+          ],
           if (book.tags.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text(s.tags, style: t.titleSmall),

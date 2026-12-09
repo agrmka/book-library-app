@@ -297,7 +297,15 @@ class AdminState extends ChangeNotifier {
 
   /// What still needs filling in, including "Subject" when no subject in
   /// the tree collects the book (it would only show under "Other books").
-  List<String> missingFor(Book b) => [...b.missing, if (tree.topLevelFor(b).isEmpty) 'Subject'];
+  List<String> missingFor(Book b) => [
+    ...b.missing,
+    if (tree.topLevelFor(b).isEmpty) 'Subject',
+    if (b.rightsToCheck && b.status != BookStatus.live) 'Rights check',
+  ];
+
+  /// Save one imported book without reloading the library (the bulk
+  /// upload reloads once at the end).
+  Future<void> saveImported(Book b) => repo.saveBook(_withCategory(b));
 
   /// The old single category, kept up to date for the book's cover colour:
   /// the first top-level subject the book falls under.

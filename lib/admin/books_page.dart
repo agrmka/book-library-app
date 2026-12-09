@@ -13,7 +13,10 @@ import 'book_form.dart';
 /// The library: every book with its status (Draft, Live, Hidden), what is
 /// still missing, and tools to change many books at once.
 class BooksPage extends StatefulWidget {
-  const BooksPage({super.key});
+  const BooksPage({super.key, this.draftsOnly = false});
+
+  /// Open on the Drafts view (used after a bulk upload).
+  final bool draftsOnly;
   @override
   State<BooksPage> createState() => _BooksPageState();
 }
@@ -27,7 +30,7 @@ class _BooksPageState extends State<BooksPage> {
   String _q = '';
   String? _cat;
   String? _lang;
-  _View _view = _View.all;
+  late _View _view = widget.draftsOnly ? _View.draft : _View.all;
   final Set<String> _selected = {};
   bool _busy = false;
 
@@ -379,7 +382,11 @@ class _BookRow extends StatelessWidget {
                   children: [
                     for (final m in admin.missingFor(b))
                       _Pill(
-                        m == 'Title check' ? 'Check title' : 'No ${m.toLowerCase()}',
+                        switch (m) {
+                          'Title check' => 'Check title',
+                          'Rights check' => 'Check rights',
+                          _ => 'No ${m.toLowerCase()}',
+                        },
                         const Color(0xFFFBE3E0),
                         const Color(0xFF9A1B12),
                       ),

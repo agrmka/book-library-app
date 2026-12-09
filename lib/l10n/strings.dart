@@ -64,6 +64,8 @@ class S {
   String get goToPage => _t('Go to page', 'पृष्ठ पर जाएँ');
   String get filter => _t('Filter', 'फ़िल्टर');
   String get all => _t('All', 'सभी');
+  String get translator => _t('Translation / edition', 'अनुवाद / संपादन');
+  String get source => _t('Source', 'स्रोत');
   String get otherBooks => _t('Other books', 'अन्य पुस्तकें');
   String get subject => _t('Subject', 'विषय');
   String get welcomeTagline => 'आयुर्वेद, वेदान्त और भारतीय ज्ञान की निःशुल्क पुस्तकें';

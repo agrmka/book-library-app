@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'admin_state.dart';
 import 'authors_page.dart';
 import 'books_page.dart';
+import 'bulk_upload_page.dart';
 import 'subjects_page.dart';
 import 'tags_page.dart';
 import 'login_screen.dart';
@@ -26,6 +27,7 @@ class _AdminShellState extends State<AdminShell> {
 
     final pages = <(IconData, String, Widget)>[
       (Icons.library_books_outlined, 'Library', const BooksPage()),
+      (Icons.cloud_upload_outlined, 'Bulk upload', const BulkUploadPage()),
       (Icons.person_outline, 'Authors', const AuthorsPage()),
       if (admin.isSuperAdmin) (Icons.account_tree_outlined, 'Subjects', const SubjectsPage()),
       if (admin.isSuperAdmin) (Icons.sell_outlined, 'Tags', const TagsPage()),
